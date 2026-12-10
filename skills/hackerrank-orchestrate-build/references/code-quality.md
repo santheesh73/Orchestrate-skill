@@ -302,7 +302,7 @@ pytest==8.3.3
 ## 11. Repo hygiene and generated files
 
 **Rule.**
-- Source lives under `code/` (or the starter's required layout). Generated artifacts (`runs/`, `cache/`, `banked/`, `logs/`, `evaluation/*.csv`, `__pycache__/`, `.venv/`) never sit inside the source tree and are git-ignored (`assets/gitignore.tmpl`).
+- Source lives under `code/` (or the starter's required layout). Generated artifacts (`runs/`, `cache/`, `banked/`, `logs/`, `evaluation/*.csv`, `__pycache__/`, `.venv/`) never sit inside the source tree. All of them except `banked/` are git-ignored (`assets/gitignore.tmpl`); `banked/` is committed on purpose, because the build step banks each valid output with a local commit.
 - The zip holds only what the contract requires. The cache ships only if the rules allow it and `DECISIONS.md` says why.
 - No notebooks or analysis scripts in the shipped path.
 

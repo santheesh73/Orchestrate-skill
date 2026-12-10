@@ -1,0 +1,41 @@
+"""logging_setup.py: the run's logging config and the one structured line per row.
+
+Runtime logs go to runs/ (git-ignored), never log.txt: that file is the challenge's chat transcript.
+Log ids and hashes, never secrets or full untrusted text.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RowTrace:
+    row_id: str
+    tools_called: tuple[str, ...]  # in call order: varied sequences are evidence of agency
+    n_calls: int
+    rule_fired: str  # winning engine rule id
+    gate_action: str  # agree | repaired:<rule> | escalated | fallback:<reason>
+    label: str
+    cost_usd: float
+    latency_ms: int
+    cached: bool
+
+
+def setup_logging(runs_dir: Path, level: int = logging.INFO) -> None:
+    """Send every module's logger to runs/run.log and stderr, one line per record."""
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    file_handler = logging.FileHandler(runs_dir / "run.log", encoding="utf-8")
+    handlers = [file_handler, logging.StreamHandler()]
+    log_format = "%(asctime)s %(levelname)s %(name)s %(message)s"
+    logging.basicConfig(level=level, format=log_format, handlers=handlers, force=True)
+
+
+def log_row(trace: RowTrace) -> None:
+    """Write the row's one structured line as JSON, so any row can be quoted in the interview."""
+    logger.info("row %s", json.dumps(asdict(trace), sort_keys=True))
