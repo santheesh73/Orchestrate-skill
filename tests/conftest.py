@@ -15,6 +15,7 @@ FAKE_KEY = "sk-ant-" + "x" * 24  # assembled at runtime so no secret-looking lit
 
 SCRIPTS = {
     "check_log": SKILLS / "hackerrank-orchestrate-kickoff/scripts/check_log.py",
+    "draft_contract": SKILLS / "hackerrank-orchestrate-kickoff/scripts/draft_contract.py",
     "install_enforcement": SKILLS / "hackerrank-orchestrate-kickoff/scripts/install_enforcement.py",
     "profile_data": SKILLS / "hackerrank-orchestrate-kickoff/scripts/profile_data.py",
     "preflight": SKILLS / "hackerrank-orchestrate-test-fix/scripts/preflight.py",

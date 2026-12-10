@@ -24,6 +24,8 @@ Prompt: `../hackerrank-orchestrate/references/prompts.md` §01.
 
 ### 2. Extract the contract into `docs/CONTRACT.md` (20 min)
 
+Start from a draft: `python scripts/draft_contract.py --labels <sample output csv> --input <sample input csv> --statement problem_statement.md` writes `docs/CONTRACT.draft.md` (columns in order, id uniqueness, row relation, observed allowed values, a JSON block with log fields as `TODO`). Every field is INFERRED. The participant confirms each against `problem_statement.md` and `AGENTS.md`, fixes what differs, fills the log fields, then renames it to `docs/CONTRACT.md`; the log entry for that turn says they checked it. It never writes `CONTRACT.md` itself.
+
 Follow `references/contract-extraction.md`. It must contain:
 - exact output columns **and order**, one row per input id, the id column
 - allowed values per column, serialization (separators, list order, casing, quoting, empty cells)

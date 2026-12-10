@@ -33,8 +33,9 @@ Script paths are written as `<skills>/…`: the installed skills folder, usually
 Starter is cloned. Before anything else, read AGENTS.md end to end and set up logging exactly as it says:
 path <log path>, SESSION START plus an entry for this turn, tool= and model= from the runtime, not guessed.
 Verify with <skills>/hackerrank-orchestrate-kickoff/scripts/check_log.py <log path> --fields tool,model and paste the result.
-Then draft docs/CONTRACT.md from problem_statement.md: columns in order, <id col>, allowed values, required files,
-and every unknown as ASSUMPTION. Profile with profile_data.py --sample <sample csv> --labels <labels csv> --eval <eval csv>.
+Then run draft_contract.py --labels <labels csv> --input <sample csv> --statement problem_statement.md and walk me through
+docs/CONTRACT.draft.md field by field against problem_statement.md: columns in order, <id col>, allowed values,
+required files, every unknown as ASSUMPTION. I confirm each field and rename it to CONTRACT.md myself. Profile with profile_data.py --sample <sample csv> --labels <labels csv> --eval <eval csv>.
 No solution code this hour. Do not touch AGENTS.md.
 ```
 Good follow-up if it goes wrong: "check_log says `FAIL fields: line 6 ('…'): 0 model= lines (need exactly 1)`. Fix that entry and every later one, re-run check_log, and show me 0 FAIL before we continue."
