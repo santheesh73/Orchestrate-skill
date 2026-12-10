@@ -25,17 +25,19 @@ A rejected change gets the same record with `VERDICT: REVERT — <why>`.
 2. **Ceiling before effort.** If the confusion class has fewer rows than the noise floor, move on.
 3. **One change per record.** Two changes at once cannot be attributed.
 4. **Whole-output diff,** not just the rows you were looking at. Eval rows count too (blast radius) even without labels.
-5. **Keep rule:** gain > noise floor **and** BROKE = 0, or each broken row explained by the claim. Otherwise revert.
+5. **Keep rule (with the holdout split):** KEEP only if the gain on **tune** beats the tune noise floor, **check** does not drop by more than the check noise floor, and BROKE = 0 or each broken row is explained by the claim. A tune gain with a check drop is overfitting: REVERT. The split comes from `split_samples.py` (`runs/split.json`); the floor per part is the number of that part's ids that flipped in `runs/noise.json`. Study tune rows; only score check rows. `experiment.py` applies this rule.
 6. **Counterfactual:** reverting must restore the baseline (exactly, when replayed from cache). If it doesn't, the harness is lying; fix that first.
 7. **Class A vs B.** A = code/rules (deterministic, re-grade from cache, free). B = model perception (prompt/tool change, paid re-run, compare against the noise floor). Report which.
 8. **Ablation once:** disable a component, show its effect stops, record it as an experiment.
 
 ## Resolution table
 
-| Gain vs noise floor | BROKE | Verdict |
-|---|---|---|
-| > floor | 0 | KEEP |
-| > floor | >0, each explained by the claim | KEEP, note rows |
-| > floor | >0, unexplained | REVERT, investigate |
-| ≤ floor | any | REVERT (not evidence), unless it fixes a contract/safety defect |
-| contract or safety defect fixed | any | KEEP even at 1 row; it was a bug, not tuning |
+| Tune gain vs tune floor | Check change | BROKE | Verdict |
+|---|---|---|---|
+| > floor | held (drop ≤ check floor) | 0 | KEEP |
+| > floor | held | >0, each explained by the claim | KEEP, note rows (`--explain-broke`) |
+| > floor | held | >0, unexplained | REVERT, investigate |
+| > floor | drops by more than the check floor | any | REVERT: overfitting to tune |
+| ≤ floor | any | any | REVERT (not evidence), unless it fixes a contract/safety defect |
+| contract or safety defect fixed (`--fixes-defect`) | held | 0 | KEEP even at 1 row; it was a bug, not tuning |
+| any | any | any, but preflight FAILs | REVERT: contract break |

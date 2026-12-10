@@ -42,7 +42,7 @@ def test_every_placeholder_is_explained():
     assert not missing, missing
 
 
-def test_ten_prompts_each_with_a_follow_up():
+def test_eleven_prompts_each_with_a_follow_up():
     body = text()
-    assert len(re.findall(r"^## \d\d ", body, re.M)) == 10
-    assert body.count("Good follow-up if it goes wrong:") == 10
+    assert len(re.findall(r"^## \d\d ", body, re.M)) == 11
+    assert body.count("Good follow-up if it goes wrong:") == 11

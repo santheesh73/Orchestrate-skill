@@ -36,7 +36,7 @@ Every Top 10 finisher was top-quartile on all four. **Balance beats a peak.**
 - **0–1 kickoff.** Contract first. No code.
 - **1–3 design.** Hard cap: 2 hours. Past designs overran and cost the build (see `references/failure-modes.md` F1). At 3:00, freeze `DESIGN.md` even if imperfect.
 - **3–8 thin slice, then full run.** 3 rows end to end first, then everything. **First valid full CSV by hour 8, banked** (`banked/output_HHMM.csv` plus a local commit).
-- **8–14 measure and fix.** Noise floor first, then one change at a time.
+- **8–14 measure and fix.** Noise floor first, then one change at a time. Propose the first optimize-mode queue **no later than hour 9** (test-fix skill).
 - **14–18 justifications, determinism, adversarial rows.**
 - **14–20 interview prep** in parallel with the above.
 - **~18 self-score.** Fix the weakest sub-dimension, not the favourite one.
@@ -97,7 +97,7 @@ The transcript scores how the participant directed the AI. Claude must make that
 | `log.txt` check fails or the path is unclear | `../hackerrank-orchestrate-kickoff/references/log-format.md` |
 | Unsure which architecture | `../hackerrank-orchestrate-build/references/architecture.md`, `../hackerrank-orchestrate-kickoff/references/archetypes.md` |
 | No valid full CSV at hour 8 | `references/behind-schedule.md`, then build thin slice |
-| Accuracy stuck, changes don't help | `../hackerrank-orchestrate-test-fix/references/overfitting.md`, `../hackerrank-orchestrate-test-fix/references/change-record.md`; measure the noise floor |
+| Accuracy stuck, changes don't help | optimize mode: `../hackerrank-orchestrate-test-fix/references/optimize-mode.md`, `../hackerrank-orchestrate-test-fix/references/optimization-levers.md`; also `overfitting.md` |
 | Justifications generic | `../hackerrank-orchestrate-test-fix/references/justification.md` |
 | Model obeys injected text | `../hackerrank-orchestrate-build/references/guardrails.md` |
 | Provider/tool-calling quirks, cache misses | `../hackerrank-orchestrate-build/references/model-adapters.md` |

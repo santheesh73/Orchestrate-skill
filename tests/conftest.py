@@ -25,6 +25,11 @@ SCRIPTS = {
     "coupling_scan": SKILLS / "hackerrank-orchestrate-test-fix/scripts/coupling_scan.py",
     "code_shape": SKILLS / "hackerrank-orchestrate-test-fix/scripts/code_shape.py",
     "adversarial_rows": SKILLS / "hackerrank-orchestrate-test-fix/scripts/adversarial_rows.py",
+    "optlib": SKILLS / "hackerrank-orchestrate-test-fix/scripts/optlib.py",
+    "split_samples": SKILLS / "hackerrank-orchestrate-test-fix/scripts/split_samples.py",
+    "experiment": SKILLS / "hackerrank-orchestrate-test-fix/scripts/experiment.py",
+    "prompt_ab": SKILLS / "hackerrank-orchestrate-test-fix/scripts/prompt_ab.py",
+    "history": SKILLS / "hackerrank-orchestrate-test-fix/scripts/history.py",
     "interview_drill": SKILLS / "hackerrank-orchestrate-interview/scripts/interview_drill.py",
     "package_submission": SKILLS / "hackerrank-orchestrate-package/scripts/package_submission.py",
 }

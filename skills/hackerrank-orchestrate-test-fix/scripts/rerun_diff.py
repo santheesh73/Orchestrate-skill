@@ -7,6 +7,7 @@ Reports which ids changed, per column, and the share of rows touched (the blast
 radius of the change). With --labels and --field it splits the changed labelled
 rows into FIXED (wrong -> right), BROKE (right -> wrong) and CHURN (wrong ->
 different wrong), which is what the change record's RESULT line needs.
+--split runs/split.json --part tune|check|all restricts the diff to one split part (default all).
 --ignore COL skips columns such as timestamps or free text.
 --max-broke N (default 0) makes the run FAIL when more than N correct rows broke:
 the keep/revert rule from the change record.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import sys
 
 csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 MB)
@@ -37,6 +39,20 @@ def diff(a: dict, b: dict, ignore: set[str]) -> tuple[dict[str, list[str]], list
         if cols:
             changed[i] = cols
     return changed, only_a, only_b
+
+
+def apply_split(split_path: str | None, part: str, *tables: dict) -> tuple[list[dict], tuple | None]:
+    """Restrict every table to the ids of one split part. Returns (tables, result line or None)."""
+    if not split_path:
+        return list(tables), None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from optlib import load_split, part_ids
+    split, problem = load_split(split_path)
+    if problem:
+        return list(tables), ("FAIL", "split", problem)
+    keep = part_ids(split, part, set().union(*tables))
+    kept = [{i: r for i, r in t.items() if i in keep} for t in tables]
+    return kept, ("PASS", "split", f"part {part}: {len(keep)} ids ({split_path})")
 
 
 def classify(a: dict, b: dict, gold: dict, field: str) -> dict[str, list[str]]:
@@ -66,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--field", help="labelled field to classify (with --labels)")
     ap.add_argument("--max-broke", type=int, default=0, help="FAIL when more correct rows break (default 0)")
     ap.add_argument("--show", type=int, default=8, help="example ids per line")
+    ap.add_argument("--split", help="runs/split.json from split_samples.py")
+    ap.add_argument("--part", choices=("tune", "check", "all"), default="all", help="split part to diff (default all)")
     a = ap.parse_args(argv)
     if bool(a.labels) != bool(a.field):
         ap.error("--labels and --field go together")
@@ -75,8 +93,14 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, csv.Error, UnicodeDecodeError) as exc:
         print(f"FAIL read: {exc}")
         return 1
+    (A, B), split_line = apply_split(a.split, a.part, A, B)
+    if gold and split_line:
+        gold = {i: g for i, g in gold.items() if i in A or i in B}
+    if split_line and split_line[0] == "FAIL":
+        print(f"FAIL split: {split_line[2]}")
+        return 1
     changed, only_a, only_b = diff(A, B, set(a.ignore))
-    results: list[tuple] = []
+    results: list[tuple] = [split_line] if split_line else []
     results.append(("FAIL", "ids", f"only in baseline {only_a[:a.show]}, only in candidate {only_b[:a.show]}")
                    if only_a or only_b else ("PASS", "ids", f"same {len(A)} ids"))
     n = len(set(A) & set(B)) or 1

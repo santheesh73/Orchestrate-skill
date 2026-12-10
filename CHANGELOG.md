@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.2.0 — 2026-12-10
+
+Turns the manual test-fix loop into a measured, script-driven optimization loop that guards against overfitting and keeps the participant in charge. Existing scripts keep their default behaviour.
+
+### Added
+- **`split_samples.py`**: deterministic tune/check split of the labelled samples (`--seed`, `--check-frac`, optional `--stratify`; labels with fewer than 3 rows stay in tune). Writes `runs/split.json` with a hash of both input files and refuses to overwrite without `--force`. Why: with only ~30 labelled rows, every fix tuned on all of them looks like progress; a held-out check part is the only overfitting signal available during the event.
+- **`experiment.py`**: one loop round in one command. It refuses without a baseline or with a stale split hash, runs your agent command under a timeout (never over the baseline), runs preflight (a contract FAIL is an automatic REVERT), scores tune/check/all, diffs against the baseline, applies the keep rule, appends a full change record to `docs/experiments.md` and a row to `runs/history.csv`, and prints a 6-line summary. It never edits code. `--git` (opt-in) refuses on a dirty tree, commits locally on KEEP, and only prints the `git restore` command on REVERT. Why: the change-record discipline was being skipped under time pressure because it was manual.
+- **`prompt_ab.py`**: measures Class B (model-side) changes with k interleaved live repeats per variant on the same rows: per-variant accuracy (mean, min–max), stability (flips between repeats), paired wins/losses, cost. B is adopted only if its worst repeat beats A's best by more than the noise floor or its paired wins exceed losses by more than the floor; otherwise "no evidence", so keep the cheaper or simpler variant. A cost estimate needs `--yes`; `--max-cost` stops the run. Why: prompt edits were the most expensive and least measured changes.
+- **`history.py`**: experiment count, kept/reverted, tune/check/all progression with best-so-far, an ASCII sparkline of check accuracy, cost, top kept changes and top rejected ideas with the number that killed each. `--markdown` writes `evaluation/iteration-summary.md` labelled MEASURED. Why: code judges read Markdown, and the same numbers are a ready interview answer.
+- **`references/optimization-levers.md`**: 10 error patterns mapped to the levers to try first, each with why, cost, class, how to measure, risk and when not to use it, plus the hypothesis-queue format.
+- **`references/optimize-mode.md`** and an "Optimize mode" section in test-fix: Prepare → propose a queue → the participant approves it (logged with a reason) → loop → stop conditions → summary, bank, next queue proposed but not run. Hard limits: no per-row prompt or rule edits, no label or dataset edits, no split or noise-floor changes mid-loop, preflight always.
+- Prompt pack §11 "Start optimize mode", in the participant's voice.
+- `build/assets/experiments.md` template with the queue table.
+- Tests: `test_optimize.py` with a fake agent (`tests/fixtures/fake_agent.py`) that injects wrong labels, flip noise, crashes, contract breaks and cost lines; a negative control for every keep-rule branch, `--git` on a dirty tree, the budget guard, and a docs check that every lever names an existing script.
+
+### Changed
+- `score_sample.py`, `rerun_diff.py`: `--split runs/split.json --part tune|check|all` (default `all`, so earlier behaviour is unchanged).
+- `noise_floor.py`: `--json-out` writes `runs/noise.json` (flips per field, flipping ids, rows, date, `--mode cached|live`); a floor not measured live prints UNKNOWN, and `experiment.py` warns when it was measured from cache (that proves code determinism, not model stability).
+- Keep rule (`change-record.md`): KEEP only if the tune gain beats the noise floor, check does not drop by more than its floor, and no BROKE row is unexplained. A tune gain with a check drop is REVERT (overfitting).
+- Master skill: first optimize-mode queue no later than hour 9; "Accuracy stuck" routes to optimize mode.
+- README: the new scripts, optimize mode, and the test-fix gate.
+
 ## 5.1.0 — 2026-12-11
 
 Turns hard rules into checks that run on their own, and saves time during the event. Nothing that worked in 5.0.0 was restructured.

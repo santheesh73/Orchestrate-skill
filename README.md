@@ -26,7 +26,7 @@ No solution code yet. At every design fork give me options and let me choose.
 |---|---|---|
 | 0–1 | [`hackerrank-orchestrate-kickoff`](skills/hackerrank-orchestrate-kickoff/SKILL.md) | log valid (`check_log.py`) · `CONTRACT.md` · data profiled (`profile_data.py`) · archetype chosen by you |
 | 1–8 | [`hackerrank-orchestrate-build`](skills/hackerrank-orchestrate-build/SKILL.md) | `DESIGN.md` agreed by hour 3 · valid full `output.csv` (`preflight.py`) · banked copy |
-| 8–18 | [`hackerrank-orchestrate-test-fix`](skills/hackerrank-orchestrate-test-fix/SKILL.md) | report from real runs · within noise floor (`noise_floor.py`) · `coupling_scan.py` + `code_shape.py` pass |
+| 8–18 | [`hackerrank-orchestrate-test-fix`](skills/hackerrank-orchestrate-test-fix/SKILL.md) | tune/check split (`split_samples.py`) · every change through `experiment.py` (keep rule: tune gain > noise floor, check held) · `history.py` summary · `coupling_scan.py` + `code_shape.py` pass |
 | 14–20 | [`hackerrank-orchestrate-interview`](skills/hackerrank-orchestrate-interview/SKILL.md) | every constant has provenance (`interview_drill.py`) · one full mock · weakest answer rewritten |
 | ~18 | [`hackerrank-orchestrate-selfscore`](skills/hackerrank-orchestrate-selfscore/SKILL.md) | every check cites file:line or UNKNOWN · one highest-value fix |
 | 20–22 | [`hackerrank-orchestrate-package`](skills/hackerrank-orchestrate-package/SKILL.md) | clean-room replay reproduces `output.csv` byte-for-byte (`package_submission.py --clean-room`) |
@@ -40,6 +40,7 @@ No solution code yet. At every design fork give me options and let me choose.
 - **kickoff.** Logging exactly per `AGENTS.md`, contract extraction, data profiling, archetype choice.
 - **build.** The default architecture: 2–4 read-only tools → a model-driven loop (`run_agent`) → a strict `submit_*` answer → a deterministic rule engine with `reads` sets → a gate that enforces safety → per-row fallback, replay cache, atomic writer. Model-agnostic adapters (Anthropic, OpenAI, Gemini), prompt and tool templates, guardrails, code-shape targets, and templates for your docs and README.
 - **test-fix.** Noise floor, one-change-at-a-time change records, whole-output diffs, error classes, justification quality, adversarial rows, overfitting guards.
+- **Optimize mode** (test-fix): a bounded loop over a hypothesis queue you approve, using the levers playbook; stops on an empty queue, 3 reverts in a row, ceilings under the noise floor, the time box, the budget, or hour 18.
 - **interview.** Questions grounded in your code, the walkthrough of one input, the four-beat answer pattern, a never-claim list, and a one-question-at-a-time mock.
 - **selfscore.** Rubric checks per signal, each with evidence or UNKNOWN; names the weakest sub-dimension and the single best fix.
 - **Enforcement kit** (kickoff, opt-in): `install_enforcement.py` merges deny rules for `AGENTS.md`, `.env` and `banked/`, a Stop gate (`check_log.py` + `preflight.py`) and a code-shape warning hook into the starter's `.claude/`.
@@ -59,7 +60,11 @@ No solution code yet. At every design fork give me options and let me choose.
 | `preflight.py` | test-fix | CSV vs `CONTRACT.md`: columns/order, ids, enums, blanks, justification quality, encoding |
 | `score_sample.py` | test-fix | accuracy per field and confusions on sample labels |
 | `rerun_diff.py` | test-fix | row diff, blast radius, FIXED/BROKE/CHURN, keep rule |
-| `noise_floor.py` | test-fix | label flips across repeated cold runs |
+| `noise_floor.py` | test-fix | label flips across repeated cold runs; `--json-out runs/noise.json` |
+| `split_samples.py` | test-fix | deterministic tune/check holdout split of the sample rows, stratified, hash-locked |
+| `experiment.py` | test-fix | one loop round in one command: run, preflight, score tune/check, diff, keep rule, change record, history row |
+| `prompt_ab.py` | test-fix | Class B A/B: repeated live runs on the same rows, paired comparison, cost estimate and budget guard |
+| `history.py` | test-fix | the session's accuracy story; `--markdown` writes a MEASURED `evaluation/iteration-summary.md` |
 | `coupling_scan.py` | test-fix | sample literals hardcoded in code |
 | `code_shape.py` | test-fix | shipped size, functions >60 lines, TODOs, commented code, absolute paths, secrets |
 | `adversarial_rows.py` | test-fix | injection/empty/garbled/contradictory/oversized/mixed-language variants in a separate file |

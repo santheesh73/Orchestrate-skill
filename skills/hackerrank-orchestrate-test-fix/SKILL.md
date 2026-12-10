@@ -24,6 +24,17 @@ Prompts: `../hackerrank-orchestrate/references/prompts.md` §05 (noise floor + b
 7. **Keep only if** the target metric improves by more than the noise floor **and** BROKE = 0 (or each broken row is explained by the stated reasoning). Otherwise revert. Record the verdict either way — rejected changes are interview material.
 8. Bank the new best; update `docs/STATUS.md`.
 
+## Optimize mode (detail: `references/optimize-mode.md`)
+
+The loop above, script-driven and bounded. Prompt: `../hackerrank-orchestrate/references/prompts.md` §11.
+1. **Prepare:** `split_samples.py` → `runs/split.json`; frozen baseline; `noise_floor.py --json-out runs/noise.json --mode live`. Create missing ones only with the participant's OK.
+2. **Propose a queue** of 3–6 hypotheses from `references/optimization-levers.md`, each with a ceiling; drop items under the noise floor.
+3. **The participant approves** (reorders, drops, adds); their choice and reason go in the queue header.
+4. **Loop:** one change → `experiment.py` (Class A) or `prompt_ab.py` then `experiment.py` (Class B) → KEEP commits locally with `--git`; REVERT prints `git restore`, run only after the participant agrees.
+5. **Stop** on: empty queue · 3 REVERTs in a row · all ceilings under the floor · time box (90 min) · budget · hour 18. Then `history.py --markdown`, bank, update STATUS.md, propose the next queue.
+
+Keep rule: tune gain above the tune floor, check not dropping beyond the check floor, BROKE 0 or explained (`references/change-record.md`).
+
 ## Also in this phase
 
 - **Justifications** (hours 14–18): `references/justification.md`. Evidence ids, uncertainty, escalation reasons, never contradicting the label. `preflight.py` flags blank/generic/duplicated text.
@@ -43,6 +54,10 @@ Prompts: `../hackerrank-orchestrate/references/prompts.md` §05 (noise floor + b
 | `noise_floor.py` | label flips across repeated cold runs |
 | `coupling_scan.py` | sample literals (ids, names, amounts) hardcoded in code |
 | `code_shape.py` | size, long functions, TODOs, commented code, abs paths, secrets |
+| `split_samples.py` | tune/check holdout split (`runs/split.json`) |
+| `experiment.py` | one loop round: run, preflight, score per part, diff, keep rule, change record, history |
+| `prompt_ab.py` | Class B A/B with repeats, paired comparison, cost estimate, budget guard |
+| `history.py` | session summary; `--markdown` writes `evaluation/iteration-summary.md` |
 | `adversarial_rows.py` | injection/empty/garbled/contradictory/oversized/mixed-language variants, separate file |
 
 All stdlib-only; `--help` on each; PASS/FAIL/UNKNOWN per check; non-zero exit on FAIL.

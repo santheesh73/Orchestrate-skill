@@ -23,4 +23,6 @@ def test_stdlib_only(name):
             mods |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             mods.add(node.module.split(".")[0])
-    assert mods <= set(sys.stdlib_module_names), mods - set(sys.stdlib_module_names)
+    siblings = {p.stem for p in SCRIPTS[name].parent.glob("*.py")}  # helper modules shipped next to the script
+    allowed = set(sys.stdlib_module_names) | siblings
+    assert mods <= allowed, mods - allowed

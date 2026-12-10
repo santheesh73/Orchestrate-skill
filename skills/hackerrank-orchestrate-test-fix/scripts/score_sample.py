@@ -9,6 +9,8 @@ missing ids (labelled but absent from the output: counted wrong, never skipped).
 --normalize lowercases/strips before comparing (state that you used it).
 --json-field F compares field F as parsed JSON (object key order and whitespace
 ignored, array order kept), the way the October grader read steps_json.
+--split runs/split.json --part tune|check|all scores one part of the split_samples.py split
+(default all: unchanged behaviour).
 --wrong-out FILE writes every mismatched row (id, field, gold, predicted) for
 the change record and for interview_drill.py --worst.
 
@@ -23,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 from collections import Counter
 
@@ -32,6 +35,20 @@ csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 
 def load(path: str, id_col: str) -> dict[str, dict]:
     with open(path, newline="", encoding="utf-8-sig") as fh:
         return {(r.get(id_col) or "").strip(): r for r in csv.DictReader(fh)}
+
+
+def apply_split(split_path: str | None, part: str, *tables: dict) -> tuple[list[dict], tuple | None]:
+    """Restrict every table to the ids of one split part. Returns (tables, result line or None)."""
+    if not split_path:
+        return list(tables), None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from optlib import load_split, part_ids
+    split, problem = load_split(split_path)
+    if problem:
+        return list(tables), ("FAIL", "split", problem)
+    keep = part_ids(split, part, set().union(*tables))
+    kept = [{i: r for i, r in t.items() if i in keep} for t in tables]
+    return kept, ("PASS", "split", f"part {part}: {len(keep)} ids ({split_path})")
 
 
 def canonical_json(value: str | None) -> str | None:
@@ -90,13 +107,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--normalize", action="store_true", help="compare case/space-insensitively")
     ap.add_argument("--json-field", action="append", default=[], help="field compared as parsed JSON (repeatable)")
     ap.add_argument("--wrong-out", help="write mismatched rows to this CSV")
+    ap.add_argument("--split", help="runs/split.json from split_samples.py")
+    ap.add_argument("--part", choices=("tune", "check", "all"), default="all", help="split part to score (default all)")
     a = ap.parse_args(argv)
     try:
         pred, gold = load(a.output, a.id_col), load(a.labels, a.id_col)
     except (OSError, csv.Error, UnicodeDecodeError) as exc:
         print(f"FAIL read: {exc}")
         return 1
+    (gold,), split_line = apply_split(a.split, a.part, gold)
+    if split_line and split_line[0] == "FAIL":
+        print(f"FAIL split: {split_line[2]}")
+        return 1
     results, wrong = score(pred, gold, a.field, a.normalize, tuple(a.json_field))
+    if split_line:
+        results.insert(0, split_line)
     for status, name, detail in results:
         print(f"{status} {name}: {detail}")
     if a.wrong_out:
