@@ -76,6 +76,8 @@ Create these in `docs/` at kickoff (templates in the build skill's `assets/`):
 
 ## Ownership protocol (Chat 10% + Interview 30%; detail and examples: `references/transcript.md`)
 
+Paste-ready prompts in the participant's voice for the ten key moments: `references/prompts.md`.
+
 The transcript scores how the participant directed the AI. Claude must make that direction visible:
 
 - **At every design fork, offer 2–3 options with tradeoffs; the participant chooses.** Record it in `DECISIONS.md` as theirs. Never pick silently.
@@ -107,4 +109,4 @@ The transcript scores how the participant directed the AI. Claude must make that
 
 ## References
 
-`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).
+`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `prompts.md` (10 paste-ready prompts) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).

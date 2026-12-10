@@ -10,6 +10,8 @@ Precedence: this edition's starter files win over this skill.
 
 ## The loop (detail: `references/change-record.md`)
 
+Prompts: `../hackerrank-orchestrate/references/prompts.md` §05 (noise floor + baseline), §06 (one change), §07 (attack), §08 (justifications).
+
 0. **Freeze the baseline.** Copy `output.csv` → `runs/baseline_<HHMM>.csv`. Score it:
    `score_sample.py output.csv <labels> --id-col <id> --field <f> --wrong-out runs/wrong.csv`
 1. **Measure the noise floor once (first thing at hour 8).** Re-run ~30 sample rows cold (cache off) at least twice:

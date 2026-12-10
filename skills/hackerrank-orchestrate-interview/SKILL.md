@@ -9,6 +9,8 @@ The interview is 30% of the final score and the first tie-break. Sub-weights: **
 
 ## Steps
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §10.
+
 1. **Generate grounded questions.**
    ```
    python scripts/interview_drill.py <code dir> --constants docs/CONSTANTS.md \

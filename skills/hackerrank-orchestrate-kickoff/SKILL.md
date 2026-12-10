@@ -13,6 +13,8 @@ Precedence: the starter's `AGENTS.md`, `problem_statement.md` and the live page 
 
 ### 1. Read `AGENTS.md` first and start logging (10 min)
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §01.
+
 - Read the whole file before replying to anything else. Find: log path, entry format, required fields (`tool=`; since October also `model=`), prompt block, when to write (SESSION START + every turn).
 - If `CLAUDE.md` is `@AGENTS.md`, keep that line; add notes **below** it. Never edit `AGENTS.md`.
 - Also note every **behaviour rule** in `AGENTS.md` besides logging (October required an exact welcome text at session start, the exact submission URL whenever asked, and a time-remaining line). They go into `CONTRACT.md` and must be followed from this turn on.

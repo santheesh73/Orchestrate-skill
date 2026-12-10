@@ -9,6 +9,8 @@ Precedence: this edition's submission instructions (README, AGENTS.md, live page
 
 ## Steps
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §09.
+
 1. **Freeze.** Before freezing, delegate to the read-only `simplifier` agent for dead code and oversize functions; take only cuts that `rerun_diff.py` proves change 0 rows. Its list is a proposal the participant decides on. No new features from here (hours 22–24 are buffer). Final run done; `output.csv` passes `preflight.py --contract docs/CONTRACT.md`.
 2. **Write the contract.** Copy `assets/submission-contract.example.json` to the challenge repo (e.g. `docs/submission-contract.json`) and fill it from this edition's rules: input, output, id column, exact columns, enums, explicit `code_files` (no globs; no dataset unless required; include the cache if the README replays from it), `required_code_files` (e.g. `evaluation/usage_report.md`), `artifacts`. Field reference: `references/contract.md`.
 3. **Check without writing:**
