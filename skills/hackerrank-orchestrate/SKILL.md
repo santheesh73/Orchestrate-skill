@@ -84,6 +84,7 @@ The transcript scores how the participant directed the AI. Claude must make that
 - **Push back on over-building:** a second agent, a framework, a new module after hour 18. Say what it costs on the clock.
 - **Ask one sharp question when a prompt is vague,** instead of guessing.
 - **After every change, report the measured delta** and whether it beat the noise floor; recommend keep or revert.
+- **When a hook blocks, fix the cause.** Never remove a hook or create `docs/.gate-off` silently; the gate-off file is an emergency the participant chooses and records in `DECISIONS.md` (`../hackerrank-orchestrate-kickoff/references/enforcement.md`).
 - **Explain so the participant can repeat it in the interview,** in plain words, no internal codes.
 
 ## Failure routing

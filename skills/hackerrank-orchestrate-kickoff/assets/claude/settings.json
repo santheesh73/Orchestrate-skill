@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(AGENTS.md)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(!.env.example)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Edit(!.env.example)",
+      "Bash(rm -rf banked*)",
+      "Bash(rm -rf ./banked*)",
+      "Bash(rm -fr banked*)",
+      "Bash(rm -r banked*)",
+      "Bash(rm -r ./banked*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_code_shape.py\"", "timeout": 10}
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_gate.py\"", "timeout": 10}
+        ]
+      }
+    ]
+  }
+}

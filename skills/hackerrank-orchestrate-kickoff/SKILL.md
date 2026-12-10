@@ -32,6 +32,10 @@ Follow `references/contract-extraction.md`. It must contain:
 
 `python scripts/profile_data.py --starter .` prints contract-looking lines with file:line as hints. Read the files yourself; hints miss things.
 
+### 2b. Install the enforcement kit (5 min, optional, participant decides)
+
+Read `references/enforcement.md`. Check the starter's rules allow local hooks, then run `python scripts/install_enforcement.py . --dry-run`, show the participant the diff, and install. It **merges** into an existing `.claude/settings.json`, never overwrites. It adds: deny rules for `AGENTS.md`, `.env` and `banked/`; a Stop gate that runs `check_log.py` and `preflight.py`; a code-shape warning on edits; the read-only `adversary`, `simplifier` and `judge` agents. Record the choice in `docs/DECISIONS.md`.
+
 ### 3. Profile the data (10 min)
 
 ```
@@ -56,6 +60,7 @@ Open `references/archetypes.md`. Present the 2 closest archetypes with their too
 | Contract written with a parseable JSON block | `check_log.py --contract docs/CONTRACT.md` loads it (a broken block prints `FAIL contract`) |
 | Data profiled; facts in STATUS.md | `profile_data.py …` output pasted/summarised |
 | Archetype chosen **by the participant** | entry in `DECISIONS.md` |
+| Enforcement kit installed, or declined, by the participant | `install_enforcement.py` output; entry in `DECISIONS.md` |
 | STATUS.md updated | file shows phase, gate, next step |
 
 Then go to `hackerrank-orchestrate-build`.
