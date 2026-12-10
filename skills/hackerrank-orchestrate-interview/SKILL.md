@@ -1,29 +1,44 @@
 ---
-name: hackerrank-orchestrate-practice
-description: Rehearse the HackerRank Orchestrate AI judge interview and review transcript evidence using the participant's actual implementation, constants and measured results. Use for mock interviews, answer checks and interview readiness. Do not use for generic job interviews or fabricated participant transcripts.
+name: hackerrank-orchestrate-interview
+description: Prepare for the 30-minute HackerRank Orchestrate AI judge voice interview (30% of the score) from the participant's own code, constants and measured runs. Generates grounded questions with interview_drill.py, runs a one-question-at-a-time mock interview that checks every answer against the code, rewrites weak answers, and drills the "trace one input through the system" walkthrough. Use from hour 14 onward in parallel with fixing, or when the user says "prep me for the AI judge", "mock interview", or "how do I explain my agent". Do not use for generic job interviews or to invent transcripts or results.
 ---
 
-# Practice from the implementation
+# Interview prep (from hour 14, in parallel)
 
-Use `references/rehearsal.md` to run a short evidence-based interview. The original skill's source-derived question generator remains useful when available; this companion also works without it or a toolkit installation.
+The interview is 30% of the final score and the first tie-break. Sub-weights: **technical depth & ownership 40 · problem understanding & judgement 25 · communication clarity 20 · honesty & self-awareness 15.** In the Oct #50 audit it was the whole gap to the top 10 (−6.4 points) while the CSV was already top-10 level.
 
-## Workflow
+## Steps
 
-Inputs: implementation, constants, run evidence and optional transcript. Outputs: source-checked feedback and next questions. Missing source leaves a claim UNKNOWN; request the artifact rather than inventing an answer.
+1. **Generate grounded questions.**
+   ```
+   python scripts/interview_drill.py <code dir> --constants docs/CONSTANTS.md \
+     --worst runs/wrong.csv --out docs/interview-drill.md
+   ```
+   It lists constants missing from CONSTANTS.md, thresholds, orderings, model-call parameters and your worst sample rows, each with file:line.
+2. **Close provenance gaps.** Every constant it lists gets a row in `CONSTANTS.md` (SPEC/MEASURED/STANDARD/BOUND/JUDGEMENT). Do not upgrade a BOUND or JUDGEMENT to MEASURED to sound better.
+3. **Prepare the walkthrough** (`references/rehearsal.md` §Walkthrough): one real row, entry point → tools called → submit → rule fired → gate → written row, with real names and values. Two minutes, spoken.
+4. **Prepare plain-language cards** for each topic in `references/judge-topics.md`, using the pattern in `references/answer-patterns.md`: direct answer → one concrete detail (file, number, row) → tradeoff → limitation. No internal codes out loud.
+5. **Mock interview** (`references/rehearsal.md`): Claude asks one question at a time, waits, checks the answer against the code and runs, then follows up on the gap. At least one full 30-minute mock. Record each question and the weakest answer in `docs/interview-notes.md`.
+6. **Rewrite the weakest answer** and re-ask it.
 
-- Read the current problem, implementation, constants and run evidence. Identify unknowns when access is incomplete.
-- Ask one concrete mechanism or tradeoff question at a time. Follow up on an unexplained constant, a failure path or an apparent contradiction.
-- Check answers against code and real measurements. Separate factual accuracy, explanation quality and limitations. Never invent a score or claim the simulator predicts the organizer's judge.
-- Review an existing transcript for visible decisions, constraints, failures and verification. A missing event cannot be reconstructed as a past conversation; suggest what to record in future work.
-- Optionally use the toolkit's interview and transcript tools if already available and requested. Their structural feedback supplements factual verification.
+## Honesty rules (kept from the practice skill; they protect the 15% honesty line and everything else)
 
-## Hard rules
+1. Rehearse the submitted implementation, not a generic architecture.
+2. Every claim must be checkable in code or a run file. Untested → say "untested".
+3. Distinguish MEASURED values from SPEC constants and JUDGEMENT calls; volunteer uncertainty.
+4. Never manufacture transcript history, timestamps, ownership or test results.
+5. A fluent answer is not evidence; check it against the source.
+6. Say "I decided" only for decisions in `DECISIONS.md` marked as the participant's; say "the AI proposed, I chose X because…" otherwise.
 
-1. **Rehearse the submitted implementation.** Do not substitute a generic architecture for the code the participant must defend.
-2. **Preserve honest provenance.** Distinguish measured values from spec constants and judgement calls, and volunteer uncertainty.
-3. **Keep transcript history authentic.** Do not manufacture messages, timestamps, ownership or tests.
-4. **Use evidence before readiness claims.** An articulate answer is not proof that the implementation behaves as described.
+## Never claim (see `references/answer-patterns.md`)
 
-## Completion evidence
+"Chosen after evaluation" for an unswept value · "deterministic" without "given the cache" · robustness you did not test · accuracy on the hidden set · "the AI built it" as the answer to a design question · internal rule codes as explanations.
 
-Return verified strengths, incorrect or unsupported answers, source locations and a short next-practice list. Use qualitative readiness unless the user supplies an explicit practice rubric; any rubric score is a practice estimate.
+## Exit gate
+
+| Check | Proof |
+|---|---|
+| Every constant covered with provenance | `interview_drill.py --constants` shows 0 missing constants |
+| Walkthrough rehearsed on a real row | `docs/interview-notes.md` has the row id and the spoken trace |
+| One full mock interview done | questions + scores per answer in `interview-notes.md` |
+| Weakest answer rewritten and re-asked | before/after in `interview-notes.md` |

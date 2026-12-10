@@ -1,0 +1,15 @@
+# Failure modes from past runs
+
+Sources: this participant's own runs (Aug 2026 #1227; Sep 2026 "Buy or Wait"; Oct 2026 "Ghost Data Still Exists" / GHOSTTRACE #1640; overall around 50/100 each time, per-signal split UNKNOWN), and the Oct #50 audit in orchestrate-loop `kit/OCT-AUDIT.md`. Read this at kickoff and at every gate.
+
+| # | Symptom | What it cost (rubric line) | Prevention rule | Gate that catches it |
+|---|---|---|---|---|
+| F1 | **Design ate the clock.** Hours spent on design; build started late; no time to iterate. (own runs) | Every line downstream: CSV accuracy and Code robustness suffer when iteration time disappears | Design hard-capped at 2 hours (hours 1–3). Default architecture from the build skill unless the participant picks another. Unresolved questions go to `DECISIONS.md` as "deferred". | build gate: `DESIGN.md` agreed by hour 3; `docs/STATUS.md` shows the time |
+| F2 | **Output accuracy low.** (own runs) | Output CSV 30% | Thin slice by hour 5, full banked CSV by hour 8, then the measure loop: noise floor → error classes (A: code, B: model) → one change → `rerun_diff.py`. Look for one systematic bug before patching rows. Justifications cite evidence ids. | test-fix gate: `score_sample.py` numbers in the report, `rerun_diff.py` BROKE = 0 per kept change |
+| F3 | **`log.txt` broke.** (own runs) The log path, required fields or entry format were wrong or drifted. | Chat 10%, and an invalid log can void the transcript | Kickoff reads `AGENTS.md` logging section first and writes log_path + log_fields into `CONTRACT.md`. `check_log.py --contract docs/CONTRACT.md` at kickoff, every gate, and before packaging. Path and fields changed in 3 of 4 edition transitions (`editions.md`). | kickoff gate; package `release-checklist.md` |
+| F4 | **The judge's questions were not recorded.** (own runs: none recalled) | Interview 30%: can't learn from it | During the mock interview, write each question and the weak answer to `docs/interview-notes.md`. After the real interview, write the questions down within the hour. | interview gate |
+| F5 | **Fixed pipeline, no tool loop** ("hardcoded workflow with LLM calls"). (Oct #50; the old design skill advised a loop "only when it benefits") | Code architecture 30% of 30; interview "how is this an agent?" | The tool loop + `submit_*` + engine + gate is the default (build `architecture.md`). | selfscore architecture checks |
+| F6 | **Oversized zip, long functions** (11.5k lines; 120–368-line functions). (Oct #50) | Code rigor 15%, readability for the judge | ≤4.5k shipped lines, ≤60-line functions, analysis code out of the zip. | `code_shape.py` in the test-fix gate |
+| F7 | **Interview answers full of internal codes** (prep from a table of rule ids). (Oct #50) | Interview clarity 20%, depth 40% | Prep cards in plain words: direct answer → concrete detail → tradeoff → limitation. No internal ids out loud. | interview mock; `answer-patterns.md` |
+
+Add a row after every edition: symptom, cost, prevention, gate. Keep personal scores out of the rule text.

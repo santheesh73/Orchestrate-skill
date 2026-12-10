@@ -18,7 +18,8 @@ Finds (Python, via the ast module):
 For .js/.ts/.go/.java files a lighter regex pass finds constants and thresholds.
 
 With --constants CONSTANTS.md it also lists named constants that CONSTANTS.md
-never mentions.
+never mentions. With --worst wrong.csv (from score_sample.py --wrong-out) it adds
+"walk me through this row" questions for your worst sample rows.
 
 Example:
   python interview_drill.py code/ --constants CONSTANTS.md --out drill.md
@@ -33,6 +34,7 @@ parent folders.
 
 import argparse
 import ast
+import csv
 import os
 import re
 import stat
@@ -220,23 +222,11 @@ def special_files(args):
     return found
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("paths", nargs="+", help="source directories or files")
-    ap.add_argument("--constants", help="CONSTANTS.md to cross-check named constants against")
-    ap.add_argument("--include-tests", action="store_true", help="also scan tests/ directories")
-    ap.add_argument("--out", help="write markdown here (default: stdout)")
-    args = ap.parse_args(argv)
-    for x in special_files(args):
-        print(f"error: {x} is a named pipe or socket; reading it would hang", file=sys.stderr)
-        return 2
-    for root in args.paths:
-        if not os.path.exists(root):
-            print(f"error: {root} does not exist", file=sys.stderr)
-            return 2
-    stats = {}
-    findings, constants = scan_paths(args.paths, args.include_tests, stats)
+class UsageError(Exception):
+    """Bad input file or argument; exit 2."""
 
+
+def report_header(args, constants):
     out = ["# Interview drill", "",
            "Answer each question out loud, then open the line and check your answer against the code.",
            "Shape: decision, alternative rejected, evidence, limitation. At least four sentences.", ""]
@@ -246,16 +236,19 @@ def main(argv=None):
             with open(args.constants, encoding="utf-8") as fh:
                 doc = fh.read()
         except OSError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
+            raise UsageError(str(exc)) from None
         except UnicodeDecodeError:
-            print(f"error: {args.constants} is not valid UTF-8", file=sys.stderr)
-            return 2
+            raise UsageError(f"{args.constants} is not valid UTF-8") from None
         missing = missing_constants(constants, doc)
         out += [f"## Constants missing from {os.path.basename(args.constants)} ({len(missing)})", ""]
         out += [f"- `{c}`" for c in missing] or ["- none"]
         out.append("")
 
+    return out
+
+
+def report_findings(findings):
+    out = []
     order = ["constant", "threshold", "ordering", "statistic", "model-param", "parse"]
     titles = {"constant": "Named constants", "threshold": "Thresholds and gates",
               "ordering": "Orderings and tie-breaks", "statistic": "Statistics",
@@ -270,12 +263,58 @@ def main(argv=None):
         if items:
             out += [f"## {titles[kind]} ({len(items)})", ""] + items + [""]
 
+    return out, seen
+
+
+def report_extras(args):
+    out = []
+    if args.worst:
+        try:
+            with open(args.worst, newline="", encoding="utf-8-sig") as fh:
+                wrong = list(csv.DictReader(fh))
+        except (OSError, csv.Error, UnicodeDecodeError) as exc:
+            raise UsageError(f"--worst: {exc}") from None
+        items = [f"- Row `{w.get('id')}`: you output {w.get('field')}={w.get('predicted')!r}, the label says "
+                 f"{w.get('gold')!r}. Which tool calls and which rule produced it, and is this Class A (code) "
+                 f"or Class B (model perception)?" for w in wrong[: args.worst_n]]
+        out += [f"## Worst rows ({len(items)})", ""] + (items or ["- none"]) + [""]
+
     out += ["## Always asked", "",
             "- Walk one real row end to end, naming each module and real field names in order.",
+            "- Where exactly is the model called, what may it decide, and what does code validate after it?",
             "- Which parts did you design, and which did an AI tool generate?",
             "- Name three changes you rejected and the numbers that killed them.",
             "- Where does your determinism guarantee stop?",
             "- What are the two biggest limitations, and what experiment would resolve each?", ""]
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="+", help="source directories or files")
+    ap.add_argument("--constants", help="CONSTANTS.md to cross-check named constants against")
+    ap.add_argument("--include-tests", action="store_true", help="also scan tests/ directories")
+    ap.add_argument("--out", help="write markdown here (default: stdout)")
+    ap.add_argument("--worst", help="mismatch CSV from score_sample.py --wrong-out (id,field,gold,predicted)")
+    ap.add_argument("--worst-n", type=int, default=3, help="worst rows to ask about (default 3)")
+    args = ap.parse_args(argv)
+    for x in special_files(args):
+        print(f"error: {x} is a named pipe or socket; reading it would hang", file=sys.stderr)
+        return 2
+    for root in args.paths:
+        if not os.path.exists(root):
+            print(f"error: {root} does not exist", file=sys.stderr)
+            return 2
+    stats = {}
+    findings, constants = scan_paths(args.paths, args.include_tests, stats)
+
+    try:
+        out = report_header(args, constants)
+        body, seen = report_findings(findings)
+        out += body + report_extras(args)
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     report = "\n".join(out)
     if args.out:
         skip = SKIP_DIRS - {"tests", "test"} if args.include_tests else SKIP_DIRS
@@ -295,7 +334,7 @@ def main(argv=None):
         except OSError as exc:
             print(f"error: cannot write {args.out}: {exc.strerror}", file=sys.stderr)
             return 2
-        print(f"wrote {args.out}: {len(seen)} questions")
+        print(f"PASS drill: wrote {args.out}: {len(seen)} questions")
     else:
         sys.stdout.write(report)
     if not stats["files"]:

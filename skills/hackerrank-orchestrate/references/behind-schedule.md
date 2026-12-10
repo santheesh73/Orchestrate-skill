@@ -1,29 +1,15 @@
-# Behind schedule
+# Behind schedule: what to cut, in order
 
-Failure it prevents: cutting a whole gate (usually the usage report, the fresh-clone run or the interview drill) when time runs short.
+Trigger: no valid full `output.csv` by hour 8, or any gate more than 2 hours late. Bank whatever passes `preflight.py` first, then cut from the top of this list down until the clock fits.
 
-Skip depth inside a gate, never the gate. Every cut below keeps all four artifacts valid. Times are hours before the deadline.
+1. **Model tiering, prompt caching tweaks, cost optimisation.** Nice, not scored much.
+2. **Extra tools beyond two.** One search/read tool plus `submit_*` is a valid agent.
+3. **Fancy retries.** Keep: retry once, then fallback row.
+4. **Broad test suites.** Keep: one test per guarantee you will claim (injection can't reach text-blind rules; fallback row on model error; writer columns).
+5. **Ablations beyond one.** One component switched off with its effect shown is enough to talk about.
+6. **Polished docs.** Keep: README first screen (setup, env vars, one run command, where the loop is), CONSTANTS.md.
+7. **Second-pass justification rewriting.** Keep: justifications cite evidence ids (that protects against the ~70 cap).
 
-## T-6h: stop adding features
-1. Freeze the architecture. No new tools, stages or models. Only fix bugs and contract misses.
-2. Run `scripts/selfcheck.py` now, so the remaining hours go to its FAIL rows first.
-3. Cut: further accuracy work on rows inside the noise floor, extra archetype guards you have not started, diagrams.
-4. Keep: one full-dataset run from the cache, the output-row pass on boundary calls, `CONSTANTS.md` complete.
+**Never cut:** valid `log.txt` entries, the contract columns, one row per id, the banked CSV, the interview drill (30% of the score; at least one mock), the clean-room package.
 
-## T-3h: freeze the code
-1. Last code change, then one full run that produces the final `output.csv` and the usage log.
-2. Generate `evaluation/usage_report.md` from that exact run.
-3. Fresh clone, install from the README, run once. Fix only what breaks the run.
-4. Cut: refactors, renames, new tests beyond one per fixed defect, README polish beyond setup and run.
-5. Start the interview drill (`scripts/interview_drill.py`) while the run finishes.
-
-## T-1h: package and verify
-1. `scripts/selfcheck.py` once more: log, output, usage report must be PASS.
-2. Re-derive every number you will cite (`scripts/claim_audit.py`).
-3. Confirm no secrets, no organizer-only files, `AGENTS.md` and `CLAUDE.md` untouched, zip contains the required files.
-4. Submit. Do not make a last-minute change you cannot re-run end to end.
-
-## Freeze first, verify last
-- Freeze first: architecture, then prompts, then constants, then code.
-- Verify last: the submitted zip, `output.csv` and `log.txt` agree with each other; the usage report describes the run that produced the submitted output.
-- After submitting, sleep before the interview if the window allows.
+If the design phase is the problem (past runs overran here): stop at the current draft, choose the default architecture from the build skill, and write the open questions into `DECISIONS.md` as "deferred, measured later".

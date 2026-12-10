@@ -1,18 +1,9 @@
-# Constants
+# CONSTANTS
 
-Every tunable number, threshold, window, cap and ordering in the solution. The judge asks "why that number?"; this file is the answer. Keep the same reason in a comment beside the constant in code.
+Every constant in shipped code, with where its value came from. Provenance:
+SPEC (stated in the problem/contract) · MEASURED (from a run you can cite) · STANDARD (a documented convention) · BOUND (a safety/cost limit, not tuned) · JUDGEMENT (your call, untested).
+Never describe a BOUND or JUDGEMENT value as "chosen after evaluation".
 
-| Name | Value | Where | Provenance | Source or reason | Alternative rejected |
+| Name | Value | File:line | Provenance | Source / evidence | What would change it |
 |---|---|---|---|---|---|
-| | | `path:line` | MEASURED / SPEC / STANDARD / BOUND / JUDGEMENT | | |
-
-Provenance labels:
-- **MEASURED**: picked by an experiment. Point to the change record and the value that lost.
-- **SPEC**: fixed by the problem statement or AGENTS.md. Cite the line.
-- **STANDARD**: a conventional default left untuned. State that plainly.
-- **BOUND**: comes from an outside standard or a hard limit. Give the source.
-- **JUDGEMENT**: argued from reasoning, with no measurement. Admit it.
-
-Do not describe a value as "chosen after evaluation" unless several values were actually tried. A constant that exists only because the sample distribution suggested it is not allowed (references/evaluation.md §1).
-
-Check coverage with: `python scripts/interview_drill.py code/ --constants CONSTANTS.md`
+| `MAX_TOOL_CALLS` | 8 | agent/loop.py:14 | BOUND | caps cost/latency; 95th pct calls/row = 5 on samples (MEASURED, run 10:40) | traces hitting the cap |

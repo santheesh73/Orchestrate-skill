@@ -20,12 +20,13 @@ What it ignores:
   - anything listed in --allowlist (one literal per line, # starts a comment)
 
 Python files are parsed with ast; .js/.ts/.go/.java/.rb files get a regex pass for
-quoted strings. Exit 0 when clean, 1 on findings, 2 on usage errors, 3 when no source
+quoted strings. Prints FAIL per finding and a PASS/FAIL/UNKNOWN summary.
+Exit 0 when clean, 1 on findings, 2 on usage errors, 3 when no source
 file or no dataset value was examined (clean by default is not clean). Heuristic: a
 finding is a question to answer, not proof of overfitting.
 
 Example:
-  python corpus_literals.py --data dataset/*.csv --code code/ \
+  python coupling_scan.py --data dataset/*.csv --code code/ \
       --spec problem_statement.md AGENTS.md --allowlist literal_allowlist.txt
 
 Standard library only.
@@ -215,7 +216,7 @@ def bounded_int(low):
         try:
             n = int(text)
         except ValueError:
-            raise argparse.ArgumentTypeError(f"expected a whole number, got {text!r}")
+            raise argparse.ArgumentTypeError(f"expected a whole number, got {text!r}") from None
         if n < low:
             raise argparse.ArgumentTypeError(f"must be at least {low}, got {n}")
         return n
@@ -265,14 +266,15 @@ def main(argv=None):
         print(f"error: {exc}", file=sys.stderr)
         return 2
     for rel, lineno, msg in findings:
-        print(f"FOUND {rel}:{lineno}: {msg}")
-    print(f"{len(data)} dataset files, {len(findings)} coupled literals"
-          + ("" if not findings else "; justify each from the spec or the domain, or allowlist it"))
+        print(f"FAIL {rel}:{lineno}: {msg}")
     if findings:
+        print(f"SUMMARY FAIL: {len(data)} dataset files, {len(findings)} coupled literals; "
+              "justify each from the spec or the domain, or allowlist it")
         return 1
     if not stats["files"] or not stats["values"]:
         print(f"UNKNOWN {stats['files']} source files and {stats['values']} dataset values examined, so nothing was compared")
         return 3
+    print(f"SUMMARY PASS: {len(data)} dataset files, {stats['files']} source files, 0 coupled literals")
     return 0
 
 

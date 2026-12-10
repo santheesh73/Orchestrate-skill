@@ -1,45 +1,69 @@
-# Self-score (gate 7)
+# Rubric checks
 
-Never skipped. It works with or without the community toolkit.
+Weights: Final = 0.10 Chat + 0.30 Interview + 0.30 CSV + 0.30 Code. Each check needs evidence (file:line, run file, or script output) or it is UNKNOWN.
 
-## Path A: bundled scripts plus manual checklist (always available)
+## Code ZIP (30)
 
-One command runs the automated part. Write a `selfcheck.json` once (the format is in `scripts/selfcheck.py --help`), then:
+**Agent architecture (30%)**
+- [ ] A named loop function where the model chooses tools and when to stop (`run_agent` file:line)
+- [ ] 2–4 read-only tools returning ingredients, not answers (tool files)
+- [ ] Final answer through a strict `submit_*` schema with `additionalProperties: false`
+- [ ] Deterministic engine in a pure module; rules declare `reads`
+- [ ] Gate compares model vs engine and records agree/repaired/escalated
+- [ ] Trace shows varied tool sequences across rows (run log)
+- [ ] Entry → loop → decision → writer findable in <2 min from the README first screen
 
-```
-python scripts/selfcheck.py selfcheck.json
-```
+**Prompt & tool craft (30%)**
+- [ ] Prompts in versioned files; `PROMPT_VERSION` in the cache key
+- [ ] Prompt states task, allowed outputs, evidence rules, missing-info behaviour, injection rule
+- [ ] 2–3 contrastive examples, none copied from samples (`coupling_scan.py`)
+- [ ] Tool descriptions say when to use, what empty means, what is untrusted
+- [ ] Enums defined once and imported by schema, validator and writer
 
-It runs, and prints one row each for: the starter files (`AGENTS.md` unchanged since kickoff, hard rule 1), the log (`check_log.py`), the output contract (`preflight.py`), the usage report's existence and content, constants missing from `CONSTANTS.md` (`interview_drill.py`), code literals copied from the dataset (`corpus_literals.py`), and numbers in docs versus the live repo (`claim_audit.py`). A section you did not configure, or one that examined nothing, prints UNKNOWN, never PASS. Fix every FAIL before moving on; read every WARN.
+**Agent robustness (25%)**
+- [ ] Validate → retry once → fallback row → traceback logged → continue (code + a test)
+- [ ] Call cap, budget stop, timeout in code
+- [ ] Checkpoint/resume
+- [ ] `--from-cache` replay makes 0 API calls; replay twice → 0 changed rows (`rerun_diff.py`)
+- [ ] Atomic write of a validated whole file
+- [ ] Adversarial file runs without crash (`evaluation/adversarial.csv` output)
 
-Two checks are not in selfcheck because they need two runs. Do them by hand:
-- `scripts/rerun_diff.py` on two offline runs from the cache: zero changed rows.
-- Once, against a cold re-derivation, to record the noise floor.
+**Engineering rigor (15%)**
+- [ ] `code_shape.py` 0 FAIL (≤4.5k lines, ≤60-line functions, no TODO/abs paths/secrets)
+- [ ] Pinned deps, `.env.example`, README runs in ≤3 commands
+- [ ] Tests for each claimed guarantee (injection can't reach text-blind rules; fallback; writer)
+- [ ] Evaluation numbers in Markdown prose, labelled MEASURED
+- [ ] Rationale in docstrings/comments beside constants
 
-Then score each artifact against `rubric.md` honestly, one line each, labeled VERIFIED or INFERRED:
+## Output CSV (30)
 
-**Code (30)**
-- [ ] One named, findable agent loop with explicit cap, fallback and validated output
-- [ ] Prompts and tool descriptions in named files; tools testable without the model
-- [ ] Deterministic core separated from the model layer; model never writes a final value
-- [ ] Rationale in docstrings and beside constants; README is setup and run only
-- [ ] Pinned dependencies, seeded or deterministic sampling, secrets from env vars
-- [ ] Runs from a fresh clone with only the README; tests pass, each file alone
-- [ ] No corpus literals or hardcoded labels (`corpus_literals.py`)
+- [ ] `preflight.py --contract` 0 FAIL (columns, ids, enums, blanks)
+- [ ] Sample accuracy per field measured (`score_sample.py`), with the noise floor
+- [ ] Justifications cite evidence ids and never contradict the label (10 random rows read by hand)
+- [ ] `preflight.py` justification check PASS (not generic, not duplicated)
+- [ ] Escalation rate on samples close to the label rate (not "escalate everything")
+- [ ] Adversarial variants: injected value obeyed 0 times
+- [ ] Sample-vs-eval shift checked (kickoff profile) and handled
 
-**Output CSV (30)**
-- [ ] Preflight clean; distribution not collapsed onto one value
-- [ ] Boundary definitions in the prompt; justifications specific and grounded
-- [ ] Adversarial rows checked separately
+## Chat transcript (10)
 
-**Interview (30)**
-- [ ] Drill answered against the code; one row traced; rejections with numbers ready
+- **Direction & ownership (35%)**: participant chose at forks (`DECISIONS.md` + log entries); architecture stated before code
+- **Specificity (25%)**: requests name files, functions, schemas, thresholds; real rows/errors quoted
+- **Iteration & verification (25%)**: change records with baselines, diffs and verdicts visible in the log; reverts present
+- **Safety & edge cases (15%)**: injection/edge-case tests requested and run; secrets handled
+- [ ] `check_log.py --contract` 0 FAIL
 
-**Transcript (10)**
-- [ ] Plan stated before code; architecture chosen by you; drafts rejected with reasons; verification visible; log entries valid
+## Interview (30)
 
-Name the weakest artifact and spend the next block of time there.
+- **Depth & ownership (40%)**: walkthrough of one real row rehearsed; every constant in CONSTANTS.md with provenance (`interview_drill.py` 0 missing)
+- **Judgement (25%)**: three rejected alternatives with the numbers that killed them (`experiments.md`)
+- **Clarity (20%)**: plain-language cards, no internal codes; mock answers 4–6 sentences
+- **Honesty (15%)**: two limitations with affected rows; determinism boundary; untested list
+- [ ] One full mock done; weakest answer rewritten (`interview-notes.md`)
 
-## Path B: community toolkit (optional)
+## Output format
 
-If the community toolkit is installed, optionally run its gates (`python -m orchestrate_kit evaluate .`, `python -m orchestrate_kit mentor "<proposal>" --repo .`, and `python -m orchestrate_kit release .` at freeze). See `kit-repo.md` for the inspected source and applicability. Inspect audits run/skipped, not just a summary. Its scores are heuristics, not HackerRank predictions. If absent, Path A is the complete gate. Existing evaluation policy governs conflicts; a demonstrated contract defect must be fixed even when it affects one row.
+| Signal | Sub-dimension | Weight | Pass / total | UNKNOWN | Weakest evidence |
+|---|---|---|---|---|---|
+
+Then: weakest sub-dimension · highest-value fix (gain ESTIMATE, time, proving gate) · not fixing and why.

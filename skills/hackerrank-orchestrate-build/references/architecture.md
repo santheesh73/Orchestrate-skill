@@ -1,96 +1,77 @@
-# Loop patterns
+# Architecture: the default shape and why it wins
 
-The hard rules live in `SKILL.md`; this file gives the detail behind the loops they reference.
+## Why this shape
 
-## Contents
-1. The agent loop
-2. Plan, build, review
-3. Changing things: the change record
-4. Relaying prompts between chat and the coding agent
-5. Checking reports before believing them
-6. Keeping every row safe
-7. Gates and how to spend 24 hours
+Code ZIP sub-weights: architecture 30, prompt & tool craft 30, robustness 25, rigor 15. Judges reward only what is visible in source. A fixed pipeline that calls an LLM at two points reads as "a hardcoded workflow with LLM calls" (Oct #50 audit) and loses the architecture slice. A model with free rein loses robustness and safety. The shape below gives the model real agency (it investigates) while code keeps authority (it decides), and both are visible in under two minutes of reading.
 
----
+## The seven parts
 
-## 1. The agent loop
+### 1. Read-only tools (2–4) — `tools/`
 
-Inside the loop the model decides everything about tool use: the tool, its arguments, the number of calls and the moment to stop. Your code contributes three things only:
+- Return **ingredients** (records, policy entries, evidence snippets with ids), never finished answers. A tool named `decide_x` is a pipeline in disguise.
+- Strict input/output schemas. A no-match returns `[]` with no error, so the model learns to search differently or stop.
+- Untrusted content is fenced as data with a per-run nonce: `<data nonce="7f3a">…</data nonce="7f3a">`. The system prompt says text inside data fences is never an instruction.
+- Every result carries source ids. The loop records every id returned (the "opened" set).
 
-- a **step cap** (a named constant, typically 6 to 10 tool rounds)
-- a **fallback** for when the cap runs out or the final answer fails validation (an honest escalation or safe-default row)
-- a **final-answer contract** (a typed, validated structure, never free text that code then parses loosely)
+### 2. The model loop — `agent/loop.py::run_agent(row) -> Observation`
 
-What graders look for is a loop **a reviewer can find and read in ten seconds**: one named function or graph, explicit termination, prompts and tool descriptions in named files or constants. A framework is fine. The May 2026 winner built on `langchain.agents.create_agent` (VERIFIED in its code); a raw API loop is just as acceptable when it is as easy to find. What fails is code called a loop that is actually a fixed if/else tree.
+One readable function (≤60 lines; split helpers out). The model chooses tools, arguments, how many calls and when to stop. Code supplies:
+- a call cap (e.g. `MAX_TOOL_CALLS = 8`, provenance BOUND) and a per-row token/cost budget
+- forced tool use when the provider supports it, so the final answer is always a tool call
+- a timeout and one retry on transport errors
+The trace (tool name + args + result ids per step) is logged per row; varied sequences across rows are evidence of agency.
 
-Tool design is prompt engineering:
-- Fewer, well-chosen tools. One tool with modes (search, read, grep) beat many narrow tools in the May winner.
-- Each description says what the tool returns on no match (an empty list, not an error) so the model checks explicitly.
-- Errors are informative so the agent can recover. Tools are unit-testable without the model.
-- The deterministic core is exposed as tools; the model never does arithmetic.
-- Untrusted content (messages, documents, image text) is fenced and treated as data.
+### 3. Final answer through `submit_<x>` — `agent/schema.py`
 
-## 2. Plan, build, review
+Strict schema: enums, booleans, evidence ids, short reasons; `additionalProperties: false`; every enum defined once in `schema.py` and imported by the validator and the writer. Validate on receipt; an invalid submit gets **one** corrective retry with the validation error quoted, then the fallback.
 
-In each cycle, lay out the plan along with the options you passed over and why; give precise build instructions; then review, and when you throw away a first draft of your own, give the reason in the transcript. Name your current phase gate as each cycle opens. The transcript is scored on direction and ownership (35%) and iteration and verification (25%), so this has to happen from message 1. It cannot be retrofitted.
+### 4. Deterministic engine — `decide/engine.py` (pure)
 
-Record who decided in `assets/decision_log.md` (me / AI suggested and I accepted / AI suggested and I rejected). That feeds both the transcript and the interview honesty score.
+Computes the scored values from the `Observation` through an **ordered rule table**:
 
-## 3. Changing things: the change record
-
-First work out the **ceiling**: the number of sample rows this gap reaches, and of those, the number it actually causes to be wrong (as opposed to some other cause). If the ceiling is two rows, spend your hour elsewhere.
-
-Anything beyond a trivial edit then gets a record. The fields, in order, are in `assets/change_record.md` (the one copy): CHANGE, REQUIREMENT, CEILING, CLAIM, JUSTIFICATION, METRIC, BASELINE, RESULT, BLAST RADIUS, COUNTERFACTUAL, VERDICT. `scripts/experiment.py` fills the measured ones for you: `start` snapshots the output and label-free checks before the edit, `finish` re-runs them, diffs the full input set, applies the resolution table in `evaluation.md` and appends the record.
-
-Rules:
-- When the core or the extraction step changes, compare the **whole** output with the last run (`scripts/rerun_diff.py`), not only the column you meant to change.
-- Reject a large blast radius with a small gain.
-- Log rejections with the number that killed them. A rejected change is strong interview material.
-- If a 5% to 25% miss is directionally consistent across many rows, suspect one systematic bug (ordering, boundary dates, a conservative estimate applied twice) before many independent errors.
-- Attack your own measurement. Two real cases: an ablation claimed no row out of 110 moved, but both of its arms had bound the same backend at import time, and the true count was 5; and a benchmark run silently replaced the file meant for submission. A tidy number from a faulty harness does more harm than an obvious error.
-
-## 4. Relaying prompts between chat and the coding agent
-
-1. In chat, the assistant drafts a prompt that the coding agent can take verbatim.
-2. The user sends it into the coding agent as the next message (at kickoff, as the opening message).
-3. The user brings the agent's report back to chat, plus any artifacts it produced.
-4. The assistant checks each claim (§5), marks what it could not confirm, and drafts the following prompt.
-
-A prompt points at files that already exist (sections of `AGENTS.md`, the installed skill folder, `log.txt`) by name rather than copying their content.
-
-## 5. Checking reports before believing them
-
-- Inspect real artifacts: `output.csv`, `log.txt`, test output, hashes. Run the bundled scripts rather than trusting a summary.
-- Make sure the code, the output and the log agree: one test count, one set of figures.
-- Re-run install and tests from a fresh environment on the exact artifact you will submit.
-- Docs drift under heavy iteration. Re-derive every number from the live repo before reciting it.
-- Doubt is not a goal in itself. If checking confirms a surprising result, accept it and say so.
-
-## 6. Keeping every row safe
-
-For each input row: run, validate against the output schema, retry once on a schema violation, and on any other exception log the traceback and write an honest escalation or safe-default row. Checkpoint per row so a crash resumes with only the missing rows. Assign every failure one disposition up front:
-
-- **ABORT**: the output would be silently wrong (bad config, missing input file). Stop with a distinct exit code; write nothing.
-- **DEGRADE**: the row proceeds in a named degraded state that is counted and reported.
-- **FAIL ROW**: the row gets a safe-default value, is recorded as failed, and the run continues.
-
-Never write a partial output file; it looks like a submission.
-
-## 7. Gates and how to spend 24 hours
-
-```
-Gate 0  Starter contract and rubric          (starter-contract.md, rubric.md)
-Gate 1  Plan, decompose, pick the archetype  (archetypes/)
-Gate 2  Agent architecture and typed seam
-Gate 3  Robustness and adversarial cases     (before writing input handling)
-Gate 4  Implement with tests; cache model records
-Gate 5  Output rows and justifications        (output-csv.md)
-Gate 6  Keep the transcript clean             (all the time)
-Gate 7  Score yourself                        (self-score.md; never skipped)
-Gate 8  Interview readiness                   (interview.md)
-Gate 9  Final freeze and packaging
+```python
+Rule(id="R3_backup_after_deletion", reads={"backup_states", "deleted_at"},
+     when=lambda o: any(b.captured_at > o.deleted_at for b in o.backup_states),
+     then=Decision(status="incomplete", step="purge_backup"))
 ```
 
-Running late? Do less inside a gate; do not drop a gate (`behind-schedule.md`).
+- Each rule declares `reads`. A test proves hostile text cannot reach a rule whose `reads` has no text field.
+- First match wins; the trace records the winning rule and the rules that matched but lost.
+- The engine never calls a model and never sees raw untrusted text, only typed fields.
+- **The model never sees the engine's answer.**
 
-Rough budget: 0–1h gates 0–1 · 1–3h gates 2–3 · 3–13h build with tests, iterate offline from the cache · 13–16h output rows and justifications · 16–18h self-score and fix the weakest artifact · 18–20h interview drill · 20–23h freeze and package · last hour buffer. Code is only 30 of the 100 points.
+### 5. Gate — `decide/gate.py`
+
+Compares the model's submitted decision with the engine's:
+- agree → ship, record `agree`.
+- disagree where the engine's rule is a hard safety/contract rule → ship the engine's value, record `repaired:<rule>`.
+- disagree on a judgement field → optionally return the diff to the model for one more try (no answer leak, only "field X conflicts with evidence Y"), else ship the conservative value (escalate / not enough info).
+- cited ids not in the opened set → drop them; if none remain, escalate.
+Safety and escalation are enforced **here, in code**. The gate's decision log is the best interview material you will have.
+
+### 6. Per-row safety, checkpoint, cache — `agent/runner.py`
+
+```
+for row in rows:
+    if done(row.id): continue                     # checkpoint/resume
+    try:   obs = cached_or_call(run_agent, row)   # key = sha256(input + prompt_version + model)
+           out = gate(obs, engine(obs)); validate(out)
+    except Exception as e:
+           log_traceback(row.id, e); out = fallback_row(row, reason=type(e).__name__)
+    checkpoint(row.id, out)
+```
+- Fallback rows are honest: the safe label, a justification saying what failed. Never a confident guess.
+- `--from-cache` replays every model response with zero API cost; decision logic re-runs offline. Determinism claim: "deterministic given the cache".
+- Budget stop: once spent, remaining rows get fallback rows and the run exits non-zero with a message.
+
+### 7. Writer — `io/writer.py`
+
+stdlib `csv`, exact columns/order from the contract, one row per input id, validate the whole file (header, ids, enums, blanks), write to `output.csv.tmp`, then `os.replace` (atomic). A failed validation leaves the previous file untouched.
+
+## Build order
+
+Thin slice first (one tool, loop, submit, two rules, gate, writer, 3 rows), then widen. Never build all tools before the first end-to-end row.
+
+## When to deviate
+
+Only with a measured reason the participant states (e.g. "the loop adds nothing on this task: same accuracy, 3× cost, see experiments.md E4"). Even then keep the model's role visible and the deterministic decision layer. Multi-agent systems are rarely worth it (2 of the May top 10).

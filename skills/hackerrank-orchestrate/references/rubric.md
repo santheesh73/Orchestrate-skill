@@ -2,7 +2,7 @@
 
 **Check the live challenge page first.** Everything below comes from material on earlier editions and can change; the live page wins.
 
-Evidence labels: **VERIFIED** = read in the linked source on 2026-10-13. **INFERRED** = taken from a secondary source that could not be re-checked here. **UNKNOWN** = not available.
+Evidence labels: **VERIFIED** = read in the linked source (2026-10-13; re-checked against the user-supplied summary 2026-12-10). **INFERRED** = taken from a secondary source that could not be re-checked here. **UNKNOWN** = not available.
 
 Sources:
 - [HackerRank: Behind the Scenes of Orchestrate](https://www.hackerrank.com/blog/behind-the-scenes-of-hackerrank-orchestrate/) (organizer post-mortem of the May 2026 edition)
@@ -81,3 +81,32 @@ Readings from the same data (INFERRED):
 - **Transcript and interview are cheap points.** Field medians were roughly 1.4 to 3.8 of 10 for transcript and 11 to 15 of 30 for interview.
 
 Interview patterns (VERIFIED, post-mortem): candidates who gave more substantial explanations tended to score higher, and, as a separate finding, specificity (tradeoffs, examples and implementation details) correlated with interview score at r = 0.583. Weak candidates often contradicted the code or stayed vague, and the number of candidate turns had a weak negative correlation with interview score.
+
+**October 2026 top-10 by stage (INFERRED, from the orchestrate-loop `kit/OCT-AUDIT.md`, read 2026-12-10).** Points, not percentages:
+
+| | Transcript /10 | Interview /30 | Output CSV /30 | Code /30 | Total |
+|---|---|---|---|---|---|
+| #1 | 8.8 | 25.8 | 28.8 | 25.2 | 88.6 |
+| Top-10 average | 9.17 | 25.89 | 28.11 | 23.61 | 87.0 |
+| #50 (the audit's author) | 9.5 | 19.5 | 29.1 | 23.4 | 81.5 |
+
+Reading: at #50 the CSV was already above every top-10 entry; the gap was the **interview (−6.4 points)**. #1 beat #2 by 0.1 and #10 was 2.8 behind #1, so one sub-line can move ten places.
+
+## 6. What raises each sub-line (checklist form; full checks in the selfscore skill)
+
+| Signal · sub-line | Weight | Visible evidence that earns it |
+|---|---|---|
+| Code · architecture | 30% of 30 | `run_agent()` loop the model drives; 2–4 read-only tools; `submit_*` schema; deterministic engine + gate in separate pure modules; trace shows varied tool sequences |
+| Code · prompt & tool craft | 30% of 30 | Prompts as versioned files; task, allowed outputs, evidence rules, missing-info behaviour, injection fence; tool descriptions say when to use and what an empty result means |
+| Code · robustness | 25% of 30 | Validate → retry once → fallback row; call cap, budget stop, timeout; checkpoint/resume; cache replay; tests on hostile input |
+| Code · rigor | 15% of 30 | Pinned deps, `.env.example`, README runs in ≤3 commands, functions ≤60 lines, no dead code, evaluation numbers in Markdown prose |
+| CSV · accuracy | most of 30 | Correct label per row on the hidden set; justification cites evidence ids and never contradicts the label (else ~70 cap per row) |
+| CSV · safety | part of 30 | Adversarial rows escalate or refuse safely; injected instructions never change a decision; "escalate everything" is invalid |
+| Chat · direction & ownership | 35% of 10 | Participant chooses at forks; states architecture first; rejects suggestions with reasons |
+| Chat · specificity | 25% of 10 | Requests name files, functions, schemas, thresholds; quote real rows and errors |
+| Chat · iteration & verification | 25% of 10 | Baseline → change → measured diff → keep/revert, visible in the log |
+| Chat · safety & edge cases | 15% of 10 | Asks for injection tests, empty/garbled rows, secrets handling |
+| Interview · depth & ownership | 40% of 30 | Explains own decisions with file, number, row; says "I chose", not "the AI did" |
+| Interview · judgement | 25% of 30 | Names alternatives rejected and why; knows where the problem is ambiguous |
+| Interview · clarity | 20% of 30 | Direct answer first, plain words, no internal codes, 4+ sentences |
+| Interview · honesty | 15% of 30 | Volunteers limits, untested paths and the determinism boundary before being asked |

@@ -27,7 +27,11 @@ Fill required artifact lists even when no extra file is required, so omission is
 ```text
 python scripts/package_submission.py --repo <project> --contract <contract.json> --out <new-package> --check-only
 python scripts/package_submission.py --repo <project> --contract <contract.json> --out <new-package>
+python scripts/package_submission.py --repo <project> --contract <contract.json> --out <new-package> \
+    --clean-room "python main.py --from-cache" --clean-room-data dataset --clean-room-data cache
 ```
+
+`--clean-room` is the only mode that runs participant code. It unzips the staged `code.zip` into an empty temp directory, copies the `--clean-room-data` paths in from the repo (the dataset is usually not in code.zip; the cache must be present for a zero-cost replay), deletes any pre-existing output there, runs the command with credential-looking environment variables removed, and byte-compares the regenerated output with the submitted one. Any mismatch, non-zero exit or timeout fails the build and nothing is published. Without `--clean-room` the script prints `UNKNOWN clean-room`.
 
 The script path is relative to this skill, independent of the project. A relative contract path is resolved from the calling directory, and a relative output directory is resolved beneath the project. The destination must be new, have an existing parent, and not overlap any input. No overwrite flag is provided.
 
@@ -35,6 +39,6 @@ CSV checks reject ragged records, duplicate headers/IDs, invalid UTF-8, NULs, mi
 
 ## Archive policy and limits
 
-The allowlist excludes common credential files, keys, Git/environment/cache directories, installed skill directories and dataset paths from code.zip. Copy a dataset as a separate artifact only if explicitly required by the statement. Text is scanned for common secret patterns; this is a useful guard, not proof that no secret or personal data exists. Manually inspect the manifest and archive.
+The allowlist excludes common credential files, keys, Git/environment/cache directories, installed skill directories and dataset paths from code.zip. Copy a dataset as a separate artifact only if explicitly required by the statement. Text is scanned for common secret patterns and, in code files, hardcoded absolute paths; this is a useful guard, not proof that no secret or personal data exists. Manually inspect the manifest and archive.
 
-Limits: standard-library Python 3.9+, UTF-8 CSV, bounded file/field sizes, local filesystem. Cross-column business rules, transcript validity, model behavior and arbitrary secret formats require the existing checks and human review. Installation does not authorize submission or paid model calls.
+Limits: standard-library Python 3.10+, UTF-8 CSV, bounded file/field sizes, local filesystem. Cross-column business rules, transcript validity, model behavior and arbitrary secret formats require the existing checks and human review. Installation does not authorize submission or paid model calls.

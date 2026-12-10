@@ -1,52 +1,50 @@
-# Submission design
+# DESIGN — <edition / problem name>
 
-## Contract and authority
+Status: DRAFT | AGREED (by <participant>, <time>)   ·   Time-box: hours 1–3
 
-Edition, deadline, authoritative files and unresolved questions:
+## 1. Problem in one paragraph
+<what goes in, what must come out, what "correct" means>
 
-| Output field | Type / allowed values | Source / rule | Evidence | Validation |
-|---|---|---|---|---|
-| Fill from the current specification | | | | |
+## 2. Output field map
+| Output column | Source | Module | Notes |
+|---|---|---|---|
+| `status` | rule R1–R6 over Observation | `decide/engine.py` | enum from schema.py |
 
-Input/output locations, encoding, separators, row coverage, ordering, required artifacts:
+## 3. Tools (2–4, read-only)
+| Tool | Input | Returns | Empty means |
+|---|---|---|---|
+| `search_records` | identifier | records with ids | no record in the systems searched |
 
-## Architecture and typed seam
+## 4. Agent loop
+- Function: `agent/loop.py::run_agent(row) -> Observation`
+- Call cap: `MAX_TOOL_CALLS = 8` (BOUND) · budget per row: <tokens/$> · forced tool use: yes
+- Final answer: `submit_<x>` (schema in `agent/schema.py`)
 
-Entry point; data flow; why this architecture fits; rejected alternative:
+## 5. Submit schema
+| Field | Type | Allowed | Read by rules? |
+|---|---|---|---|
+| `evidence_ids` | list[str] | ids returned this run | yes (gate checks) |
 
-Model observations and validation; deterministic decisions; tool-selection loop if useful; termination cap:
+## 6. Rule table (ordered, first match wins)
+| Id | When | Then | reads |
+|---|---|---|---|
+| R1_invalid_input | row failed validation | escalate | {valid} |
 
-## Rules, grouping and constants
+## 7. Gate
+<agree / repair / reject policy; what the model may decide; what code overrides>
 
-Grouping keys and statistic chosen before detection; rule precedence and conflicts:
+## 8. Failure handling
+| Failure | Detected at | Disposition |
+|---|---|---|
+| model returns invalid submit twice | gate | fallback row, reason logged |
 
-| Constant / rule | Value | Provenance | Reason / alternative | How checked |
-|---|---|---|---|---|
-| Fill when used | | SPEC / MEASURED / STANDARD / BOUND / JUDGEMENT | | |
+## 9. Cache, determinism, cost
+Key `sha256(input + PROMPT_VERSION + model)` · `--from-cache` · budget stop `MAX_COST_USD` · boundary: deterministic given the cache.
 
-## Evidence and trust boundaries
+## 10. Threat model
+<which inputs an attacker controls; which functions may see them>
 
-Attacker-controlled fields; citation IDs actually read; retrieval recall check if applicable; image blank/swap controls if applicable:
+## 11. Evaluation plan
+Sample scoring (`score_sample.py`), noise floor (`noise_floor.py`), adversarial file, keep/revert rule.
 
-## Failure and recovery
-
-| Failure | Row disposition | Run disposition | Checkpoint / log | Validation |
-|---|---|---|---|---|
-| Timeout / rate limit | | | | |
-| Invalid observation | | | | |
-| Missing evidence | | | | |
-| Interrupted output write | | | | |
-
-## Evaluation and costs
-
-Baseline, meaningful alternatives, label-free checks, fresh-run noise, full-output blast radius and component ablation:
-
-Provider/model, per-call usage records, final-run cost calculation and uncertainty:
-
-## Release and ownership
-
-Clean-run command; required archive members; source/output hashes; secret exclusions; facts to defend in the interview:
-
-## Limits and open decisions
-
-Known failure classes; untested assumptions; evidence that would change a decision; next check:
+## 12. Open questions (deferred, with how they'll be measured)

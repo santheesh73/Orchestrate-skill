@@ -1,59 +1,42 @@
-# The AI judge interview
+# What the AI judge asks, by sub-weight
 
-30 points and the first tie-breaker. Sub-criteria (May 2026): technical depth and ownership 40%, problem understanding and judgment 25%, communication 20%, honesty 15%. Very short answers correlated with a low interview score (r = −0.568, May 2026 post-mortem); total words spoken correlated positively (r = 0.615). Check the live rules for what is allowed during the interview.
+The judge has your code, CSV and transcript. Expect questions grounded in them. Longer, specific answers correlated with higher interview scores (r ≈ 0.6 for total words and specificity, post-mortem); very short answers correlated negatively.
 
-## 1. What the judge asks
+## Technical depth & ownership (40%)
 
-It asks about **your** code, not about agents in general. In one first-hand September 2026 account ([source](https://dev.to/earlgreyhot1701d/my-first-ai-judge-interview-what-could-possibly-go-wrong-22el), VERIFIED), the questions, as reconstructed by the author, included what value estimated variable expenses, what happened first when salary and bills landed on the same day, and how they knew the outputs were correct across all requests. The author had an earlier written report that said debits came first; the submitted function actually applied credits first. Their lesson: the real questions were more specific than anything they had prepared, so knowing your own implementation matters more than general prep.
+- Walk me through one input from file to output row.
+- Where exactly is the model called? What is it allowed to decide? What does code check after it?
+- Why these tools? What does each return when nothing matches?
+- What is in your submit schema and why those fields?
+- How does your rule table decide ties / precedence? Why that order?
+- Explain constant `<X>` (file:line). Where did the value come from?
+- How do you know a cited evidence id was actually read?
+- What happens when the model returns invalid output twice?
+- Which parts did you design, and which did the AI generate? How did you check them?
 
-Topics probed across editions: high-level architecture, deterministic versus model reasoning, the end-to-end flow of one row, retrieval, confidence, escalation, the AI-assisted workflow, tradeoffs, limitations.
+## Problem understanding & judgement (25%)
 
-## 2. Build the question bank from your code
+- What makes this problem hard? Which rows are genuinely ambiguous?
+- What did you consider and reject? What numbers killed it?
+- Where does the spec contradict itself, and how did you resolve it?
+- Why a single agent with tools rather than a pipeline / multi-agent system?
+- What would you do with another day?
+- How does sample accuracy relate to the hidden set?
 
-```
-python scripts/interview_drill.py code/ --constants CONSTANTS.md --out drill.md
-```
+## Communication clarity (20%)
 
-It lists every named constant, numeric threshold, sort key and comparison gate with its file:line, plus constants missing from `CONSTANTS.md`. For each question, open the line, then answer out loud. If your answer and the code disagree, the code is the truth; fix your answer, or fix the code and rerun.
+- Explain your architecture to a non-engineer in one minute.
+- Summarise your evaluation results.
+- (Any question: the judge scores structure, plain words, and getting to the point.)
 
-Add by hand:
-- Walk one real row end to end, naming each module and real field names in order.
-- The three rejected changes you are proudest of, with the numbers that killed them.
-- Two limitations to volunteer.
-- Where the determinism guarantee stops.
+## Honesty & self-awareness (15%)
 
-## 3. Answer shape
+- What are the biggest limitations? Which rows does each affect?
+- Where does your determinism guarantee stop?
+- What didn't you test?
+- Where did you overfit, or how do you know you didn't?
+- What would break first on a different dataset?
 
-Decision → alternative rejected → evidence → limitation. At least four sentences, never one line.
+## Topic cards to prepare (one each, plain words)
 
-Illustrative example (the figures are placeholders; use your own measured ones):
-
-> "I estimate variable spend with the median over a bounded window because a single large purchase skews the mean. I tried the mean first; it overshot on users with one-off purchases, which I saw in the full-output diff, [N] rows moved. The median is conservative for users whose spending is rising, which is a known limitation. It is in CONSTANTS.md as JUDGEMENT, not tuned."
-
-Weak to strong:
-
-| Question | Weak | Strong |
-|---|---|---|
-| Why that number? | "It worked best." | Provenance label, the losing alternative, the evidence. |
-| Is it deterministic? | "Yes." | "Given the cached model record, yes; the live provider call is not, and here is the measured noise floor." |
-| Did you overfit? | "No." | The finding / principle / refused-rule triples. |
-| What's your accuracy? | A bare percentage. | The set, its size, and that one row is 3 to 5 points. |
-| More time? | "Polish." | Name what you are unsure of and the experiment that would settle it. |
-
-## 4. Ownership and honesty
-
-- Say "I chose X because…", not "the AI built…". Be precise about which parts the AI generated and which you designed; the criteria ask you to distinguish them. `assets/decision_log.md` is the source.
-- "I don't remember the exact value, but here is how it was chosen" is a good answer. A confident wrong one is not.
-
-Claims never to make unless directly supported: "I wrote every line myself"; unqualified "deterministic"; "100%" without the set and size; "no dataset-specific assumptions" without the corpus-literal test; "handles every attack"; "tests prove it generalizes"; "it will rank well"; "incremental commits" without reading `git log` first.
-
-## 5. Hour-before checklist
-
-- `CONSTANTS.md` read aloud.
-- Drill file answered against the code.
-- One row traced end to end.
-- Three rejections memorized with numbers.
-- For each guarantee, one sentence on where it stops holding.
-- Read through `git log` once.
-- Pick two limitations you will raise unprompted.
-- Sleep protected; do not rehearse for the first time under deadline pressure.
+Architecture · the model's role · tools · schema · rule table · gate · failure handling · cache & determinism · evaluation & noise floor · one rejected change · one kept change · safety/injection · cost · limitations · what you'd do next.

@@ -1,61 +1,41 @@
-# Evaluation and anti-overfitting
+# Change records
 
-This file holds the full decision procedure behind hard rules 3 and 4 in `SKILL.md`. Where this file and any other text disagree, this file wins.
+Iteration & verification is 25% of the transcript score, and "what did you try that didn't work?" is a standard interview question. The change record makes both visible.
 
-## 1. Generalization policy
+## Template (append to `docs/experiments.md`)
 
-Treat the dataset as a window onto the domain. It is not the spec.
+```
+### E7 — 14:20 — compare recorded_at as well as captured_at in state_at_cutoff()
+CHANGE:         decide/state.py::state_at_cutoff — require recorded_at <= cutoff too
+CLAIM:          backups captured before but recorded after the cutoff are being counted as present
+METRIC:         decision accuracy on 32 sample rows (score_sample.py)
+BASELINE:       21/32 (runs/baseline_1405.csv) · noise floor 2/30 rows (E1)
+CEILING:        6 rows in this confusion class (wrong.csv: complete->incomplete, R07 R12 R19 R22 R25 R30)
+RESULT:         26/32 · rerun_diff: FIXED 5, BROKE 0, CHURN 0 · blast radius 5/32 sample, 41/400 eval
+BLAST RADIUS:   eval rows changed 41 — spot-checked 5, all have late-recorded backups
+COUNTERFACTUAL: reverting the line restores 21/32 exactly (from cache)
+VERDICT:        KEEP (gain 5 > noise floor 2; BROKE 0)
+```
 
-- Each rule needs a reason you can point to in the problem statement or in how the domain normally behaves.
-- Samples may **motivate** a rule (they show a case exists) or **falsify** one (they show it is wrong). On their own they never justify it.
-- Do not key a rule on an id, on a string lifted from the data, or a combination whose cardinality comes from sample size. Check with `scripts/corpus_literals.py`, which flags code literals that equal dataset values.
-- Reject any constant that exists only because the sample's distribution happened to suggest it. A constant chosen from domain reasoning and then checked against the sample is fine; record it as JUDGEMENT or MEASURED in `CONSTANTS.md` and name the alternative you rejected.
+A rejected change gets the same record with `VERDICT: REVERT — <why>`.
 
-Whenever the data shows a striking pattern, note three things: what you saw, the general lesson you took from it, and the sample-specific rule you chose not to write. This is one of the strongest interview answers available.
+## Rules
 
-## 2. Anti-overfitting protocol
+1. **Noise floor before the first change.** Measured once with `noise_floor.py` (≥2 cold runs, ~30 rows), reused after.
+2. **Ceiling before effort.** If the confusion class has fewer rows than the noise floor, move on.
+3. **One change per record.** Two changes at once cannot be attributed.
+4. **Whole-output diff,** not just the rows you were looking at. Eval rows count too (blast radius) even without labels.
+5. **Keep rule:** gain > noise floor **and** BROKE = 0, or each broken row explained by the claim. Otherwise revert.
+6. **Counterfactual:** reverting must restore the baseline (exactly, when replayed from cache). If it doesn't, the harness is lying; fix that first.
+7. **Class A vs B.** A = code/rules (deterministic, re-grade from cache, free). B = model perception (prompt/tool change, paid re-run, compare against the noise floor). Report which.
+8. **Ablation once:** disable a component, show its effect stops, record it as an experiment.
 
-1. Never move a threshold so that one particular sample row comes out right.
-2. Write down the reason for a rule first, implement it, and only then check the result. Trying many values and keeping the winner is not allowed.
-3. Do study wrong rows to understand them. To fix one, though, you must name a class of cases broader than that single row.
-4. Decide what to build from the problem and the domain; look at the labeled set afterwards, to check.
-5. Warning sign: if the only honest reason you can give is "sample accuracy goes up", abandon the change.
+## Resolution table
 
-## 3. Label-free checks come first
-
-Label-free checks test properties of your own system and need no labels: contract valid, no ungrounded citations, no parse failures, no unexplained changes on an offline rerun, safety rules still fire on their test cases, architecture tests pass. They are true or false.
-
-A labeled sample of 20 to 30 rows is an estimate with a wide interval. One row is 3 to 5 points. Write down how the labeled set differs from the evaluation set; when it has few adversarial or structural rows, a safety rule that never fires on it is normal and not a bug.
-
-## 4. Resolution table (canonical)
-
-Count labeled rows, not net movement: B = labeled rows the change made right, W = labeled rows it made wrong, N = the noise floor in rows (§5; 1 when not measured). Apply the first row that matches. `scripts/experiment.py` applies this table for you.
-
-| Row | Label-free checks | Labeled sample | Verdict |
-|---|---|---|---|
-| A | Any check fails after the change (it regressed, or it was red before too: a hard gate, §6) | Any | REJECT. Revert, or fix the check first. |
-| B | None run | Or no labeled row compared | UNKNOWN. Run the missing half before deciding. |
-| C | Clean | 2 or more of the W rows are not explained by the change's written reason | REJECT. Revert. |
-| D | Clean | B − W is at most the larger of 1 and N | NOISE. Keep only if the written reason holds; never call it an improvement. |
-| E | Clean | B − W is 2 or more and above N | SHIP. Then check the blast radius on the full input set. |
-
-Never accept or reject on a one-row difference. A gain smaller than two rows is not an improvement, in the README or in the interview.
-
-## 5. Noise floor
-
-Measure the model's own run-to-run variance once: re-derive the model records from cold and diff with `scripts/rerun_diff.py`. One measured case moved 3 of 110 action values (about 97% stable) and one labeled row. If your noise floor is N rows, a change worth N rows or fewer is not evidence.
-
-## 6. Merge gates
-
-- **Hard gates** (anything above zero blocks the merge): the output contract holds (`preflight.py`), zero ungrounded citations, zero hard parse failures, zero unexplained differences when re-run offline, architecture tests green (no corpus literals per `corpus_literals.py`, no network in the decision layer), log entries valid (`check_log.py`).
-- **Review gates** (allowed only with a written reason): two or more labeled rows getting worse, many rows changing for a small net gain, a safety rule no longer firing, the output distribution collapsing onto one value (all-escalate is invalid).
-- **For information, never a gate:** token counts, per-class scores with support under 5, calibration, confidence histograms.
-
-## 7. Attack your own work
-
-Have a model read the code looking for bugs, and accept a bug only once running the code reproduces it. In one review, that requirement cut 24 suspected bugs down to 8 real ones.
-
-Grounding tests prove an input matters:
-- **Blank-drop:** swap the evidence (image, document) for an empty one; the answer must fall back to "not enough information".
-- **Swap:** change the evidence; the output must change.
-- **Ablation:** remove each input a rule declares it reads; the rule must stop firing. A rule that keeps firing was passing for the wrong reason.
+| Gain vs noise floor | BROKE | Verdict |
+|---|---|---|
+| > floor | 0 | KEEP |
+| > floor | >0, each explained by the claim | KEEP, note rows |
+| > floor | >0, unexplained | REVERT, investigate |
+| ≤ floor | any | REVERT (not evidence), unless it fixes a contract/safety defect |
+| contract or safety defect fixed | any | KEEP even at 1 row; it was a bug, not tuning |
