@@ -51,7 +51,8 @@ def apply_split(split_path: str | None, part: str, *tables: dict) -> tuple[list[
     if problem:
         return list(tables), ("FAIL", "split", problem)
     keep = part_ids(split, part, set().union(*tables))
-    return [{i: r for i, r in t.items() if i in keep} for t in tables], ("PASS", "split", f"part {part}: {len(keep)} ids ({split_path})")
+    kept = [{i: r for i, r in t.items() if i in keep} for t in tables]
+    return kept, ("PASS", "split", f"part {part}: {len(keep)} ids ({split_path})")
 
 
 def classify(a: dict, b: dict, gold: dict, field: str) -> dict[str, list[str]]:

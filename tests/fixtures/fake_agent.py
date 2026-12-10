@@ -6,7 +6,7 @@ It copies the true label for each input row (rows without a label get "escalate"
 defects chosen by environment variables:
   FAKE_WRONG=T001,T003   give these ids a wrong decision
   FAKE_FLIP=T002         these ids get a decision that depends on FAKE_SEED (run-to-run noise)
-  FAKE_SEED=1            seed for FAKE_FLIP
+  FAKE_SEED=1            seed for FAKE_FLIP; "auto" takes it from a _r<N> repeat number in --out
   FAKE_CRASH=1           exit 3 with a traceback on stderr, writing nothing
   FAKE_BREAK=1           write the columns in the wrong order (a contract break)
   FAKE_COST=0.05         print "COST: 0.05 tokens=1000" on stdout
@@ -15,6 +15,7 @@ defects chosen by environment variables:
 import argparse
 import csv
 import os
+import re
 import sys
 
 LABELS = ["refund", "deny", "escalate"]
@@ -34,7 +35,9 @@ def main():
         print("Traceback (most recent call last):\nKeyError: 'evidence_ids'", file=sys.stderr)
         return 3
     gold = {r["ticket_id"]: r for r in csv.DictReader(open(a.labels, encoding="utf-8"))}
-    wrong, flip, seed = env_ids("FAKE_WRONG"), env_ids("FAKE_FLIP"), int(os.environ.get("FAKE_SEED", "0"))
+    wrong, flip = env_ids("FAKE_WRONG"), env_ids("FAKE_FLIP")
+    raw_seed = os.environ.get("FAKE_SEED", "0")
+    seed = int(re.search(r"_r(\d+)", a.out).group(1)) if raw_seed == "auto" else int(raw_seed)
     rows = []
     for r in csv.DictReader(open(a.input, encoding="utf-8")):
         i = r["ticket_id"]

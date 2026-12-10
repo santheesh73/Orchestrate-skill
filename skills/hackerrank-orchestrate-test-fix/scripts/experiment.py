@@ -39,8 +39,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from optlib import (  # noqa: E402
-    accuracy, append_history, floor_for, keep_rule, load_csv, load_noise, load_split, parse_cost)
+from optlib import accuracy, append_history, floor_for, keep_rule, load_csv, load_noise, load_split, parse_cost  # noqa: E402
 from rerun_diff import classify, diff  # noqa: E402
 
 ALLOWED_DIRTY = ("runs/", "evaluation/", "docs/experiments.md")
@@ -177,15 +176,17 @@ def record_text(a, run: dict, m: dict | None, verdict: str, reason: str, cf: str
     if m:
         fixed, broke, churn = (sum(len(f[k]) for f in m["fields"]) for k in ("FIXED", "BROKE", "CHURN"))
         result = (" | ".join(fmt_field(f) for f in m["fields"]) + f" · FIXED {fixed}, BROKE {broke}, CHURN {churn}")
-        blast = f"sample rows changed {m['blast_sample'][0]}/{m['blast_sample'][1]}, eval rows changed {m['blast_eval'][0]}/{m['blast_eval'][1]}"
+        bs, be = m["blast_sample"], m["blast_eval"]
+        blast = f"sample rows changed {bs[0]}/{bs[1]}, eval rows changed {be[0]}/{be[1]}"
     else:
         result, blast = f"run failed: exit {run['rc']}; stderr tail: {' / '.join(run['tail'][-3:])}", "n/a"
     lines = [f"### {a.id} — {now} — {a.hypothesis}", f"CHANGE:         {a.change} (Class {a.klass})",
-             f"CLAIM:          {a.hypothesis}", f"METRIC:         {', '.join(a.field)} accuracy on tune/check ({a.split}), experiment.py",
+             f"CLAIM:          {a.hypothesis}",
+             f"METRIC:         {', '.join(a.field)} accuracy on tune/check ({a.split}), experiment.py",
              f"BASELINE:       {base} ({a.baseline}) · {floor}",
              f"CEILING:        {len([c for c in ceiling.split(',') if c]) if a.ceiling_rows else '?'} rows ({ceiling})",
              f"RESULT:         {result}", f"BLAST RADIUS:   {blast}", f"COUNTERFACTUAL: {cf}",
-             f"VERDICT:        {verdict}" + ("" if verdict == "KEEP" else f" — {reason}") + (f" ({reason})" if verdict == "KEEP" else "")]
+             f"VERDICT:        {verdict}" + (f" ({reason})" if verdict == "KEEP" else f" — {reason}")]
     return "\n".join(lines) + "\n"
 
 
@@ -256,7 +257,8 @@ def main(argv: list[str] | None = None) -> int:
 def print_summary(a, run: dict, pre_fails: list[str], m: dict | None, verdict: str, reason: str) -> None:
     cost = f"${run['cost']:.4f}" if run["cost"] is not None else "n/a"
     print(f"{a.id} [Class {a.klass}] {a.hypothesis}")
-    print(f"run: exit {run['rc']} in {run['secs']}s · preflight {'FAIL ' + str(len(pre_fails)) if pre_fails else 'PASS' if run['ok'] else 'not run'}")
+    pre = f"FAIL {len(pre_fails)}" if pre_fails else ("PASS" if run["ok"] else "not run")
+    print(f"run: exit {run['rc']} in {run['secs']}s · preflight {pre}")
     if m:
         print(" | ".join(fmt_field(f) for f in m["fields"]))
         p = m["fields"][0]

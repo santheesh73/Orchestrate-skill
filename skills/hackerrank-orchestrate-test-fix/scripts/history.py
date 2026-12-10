@@ -87,13 +87,15 @@ def markdown(s: dict) -> str:
              "labelled sample rows and kept only if its tune gain beat the noise floor, the check part did not drop, "
              f"and no correct row broke. Total model cost of the loop: ${s['cost']:.4f}.", ""]
     if s["top_kept"]:
-        lines.append("Kept: " + "; ".join(f"{r['id']} {r['hypothesis']} (tune {num(r['tune_gain']):+g})" for r in s["top_kept"]) + ".")
+        kept = "; ".join(f"{r['id']} {r['hypothesis']} (tune {num(r['tune_gain']):+g})" for r in s["top_kept"])
+        lines.append("Kept: " + kept + ".")
     if s["top_rejected"]:
         lines.append("Rejected: " + "; ".join(f"{r['id']} {r['hypothesis']} ({r['reason']})" for r in s["top_rejected"]) + ".")
     lines += ["", "| id | class | hypothesis | tune | check | all | verdict |", "|---|---|---|---|---|---|---|"]
     for r in s["rows"]:
-        lines.append(f"| {r['id']} | {r.get('class', '')} | {r.get('hypothesis', '')} | {r.get('tune_right', '')}/{r.get('tune_n', '')} | "
-                     f"{r.get('check_right', '')}/{r.get('check_n', '')} | {r.get('all_right', '')}/{r.get('all_n', '')} | {r.get('verdict', '')} |")
+        g = r.get
+        lines.append(f"| {r['id']} | {g('class', '')} | {g('hypothesis', '')} | {g('tune_right', '')}/{g('tune_n', '')} | "
+                     f"{g('check_right', '')}/{g('check_n', '')} | {g('all_right', '')}/{g('all_n', '')} | {g('verdict', '')} |")
     lines += ["", "Sample accuracy is not the hidden-set score; the hidden set is larger and may differ.", ""]
     return "\n".join(lines)
 

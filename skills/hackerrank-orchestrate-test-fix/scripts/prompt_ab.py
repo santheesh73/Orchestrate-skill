@@ -129,7 +129,8 @@ def verdict(sa: dict, sb: dict, ids: list[str], floor: int, names: tuple[str, st
     paired = {"b_wins": wins, "b_losses": losses}
     a, b = names
     if sb["min"] - sa["max"] > floor or wins - losses > floor:
-        return "KEEP", f"ADOPT {b}: {b} better: worst {b} {sb['min']} vs best {a} {sa['max']}, paired {wins}-{losses}, floor {floor}", paired
+        why = f"worst {b} {sb['min']} vs best {a} {sa['max']}, paired {wins}-{losses}, floor {floor}"
+        return "KEEP", f"ADOPT {b}: {b} better: {why}", paired
     if sa["min"] - sb["max"] > floor or losses - wins > floor:
         return "REVERT", f"KEEP {a}: {a} better (paired {wins}-{losses} for {b}, floor {floor})", paired
     cheaper = min(names, key=lambda n: costs.get(n) or 0.0) if any(v is not None for v in costs.values()) else a
@@ -158,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     if stop:
         print(stop)
         append_history(a.history, {"id": f"AB:{a.a_name}-vs-{a.b_name}", "time": dt.datetime.now().isoformat(timespec="seconds"),
-                                   "kind": "ab", "class": "B", "cost_usd": round(spent, 6), "verdict": "FAIL" if stop.startswith("FAIL") else "STOPPED", "reason": stop})
+                                   "kind": "ab", "class": "B", "cost_usd": round(spent, 6),
+                                   "verdict": "FAIL" if stop.startswith("FAIL") else "STOPPED", "reason": stop})
         return 1 if stop.startswith("FAIL") else 2
     return report(a, gold, ids, outs, spent, costs)
 
