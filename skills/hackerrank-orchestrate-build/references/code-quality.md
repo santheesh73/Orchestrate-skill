@@ -112,7 +112,7 @@ def load_prompt(version: str = PROMPT_VERSION) -> str:
 
 **Rule.**
 - No bare `except:` and no `except Exception: pass`. Catch specific exceptions where they occur: parse, timeout, rate limit, schema.
-- One broad catch is allowed, **only** at the per-row boundary `agent/runner.py::run_row`. It logs the traceback and writes an honest fallback row.
+- One broad catch is allowed, **only** at the per-row boundary `agent/runner.py::run_row`. It logs the traceback and writes an honest fallback row. A handler that only adds context and re-raises (bare `raise`) is not a broad catch.
 - Raise with a message naming the row id and what to fix.
 - Never return `None` to mean failure; return a typed result or raise.
 - Retries have a fixed count and backoff and live in one function.
@@ -241,7 +241,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 ```
 
-**Checked by:** `code_quality.py` → `ruff` (FAIL on ruff errors, UNKNOWN without ruff). Package gate: `ruff format --check`.
+**Checked by:** `code_quality.py` → `ruff` (FAIL on ruff errors, UNKNOWN without ruff), `syntax` (FAIL: a Python file that does not parse). Package gate: `ruff format --check`.
 
 ## 9. Tests (minimum set, offline, fast)
 
@@ -379,7 +379,7 @@ APPROX checks (regex) for `.js/.ts/.tsx/.jsx/.mjs/.cjs`: `bare_except` (empty ca
 | 5 | `logging`, one structured line per row; no `print`; never `log.txt` | Rigor 15, Robustness 25 | `print_calls` |
 | 6 | One frozen `config.py`; constants with provenance; no magic numbers | Rigor 15 | `magic_numbers` |
 | 7 | ≤ 5 params, depth ≤ 4, complexity ≤ 10, docstrings with the why, no duplicated blocks | Rigor 15, Architecture 30 | `too_many_params`, `nesting_depth`, `complexity`, `docstrings`, `duplicate_blocks` |
-| 8 | ruff lint + format, line length 100 | Rigor 15 | `ruff` |
+| 8 | ruff lint + format, line length 100; every file parses | Rigor 15 | `ruff`, `syntax` |
 | 9 | The nine guarantee tests, offline, < 30 s | Rigor 15, Robustness 25 | review only (selfscore, package gate) |
 | 10 | Pinned, minimal deps; no framework without a reason; no unused imports | Rigor 15 | `unused_imports` |
 | 11 | No generated files in source; git-ignored; zip = contract | Rigor 15 | `generated_in_source` |

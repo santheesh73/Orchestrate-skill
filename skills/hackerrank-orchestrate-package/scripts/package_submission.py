@@ -22,6 +22,7 @@ Exit 0: checks/build succeeded; 1: contract violation; 2: bad config/path/I/O;
 3: UNKNOWN because there are no data rows. No published output on failure.
 """
 
+# quality: allow-file print_calls — CLI packager: PASS/FAIL lines on stdout are its output contract
 import argparse
 import csv
 import hashlib
@@ -142,6 +143,7 @@ def forbidden(name, code=False):
             or PurePosixPath(base).suffix in {'.pem', '.key', '.p12', '.pfx'})
 
 
+# quality: allow complexity — one refusal per contract key, kept flat so each is greppable
 def load_contract(path):
     if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
         raise Invalid('contract must be a regular file, not a symlink')
@@ -239,6 +241,7 @@ def read_csv(data, label):
         csv.field_size_limit(previous)
 
 
+# quality: allow complexity — one branch per CSV contract rule, tested rule by rule
 def verify_csv(config, data):
     in_header, inputs = read_csv(data[config['input']], 'input')
     out_header, outputs = read_csv(data[config['output']], 'output')
@@ -334,6 +337,7 @@ def write_zip(archive, config, data):
             bundle.writestr(entry, data[name])
 
 
+# quality: allow complexity — package steps in checklist order: scan, stage, zip, manifest
 def build(repo, contract, requested, check_only=False, clean_cmd=None, clean_data=()):
     config, contract_data, sources = load_contract(contract)
     out = destination(repo, requested,

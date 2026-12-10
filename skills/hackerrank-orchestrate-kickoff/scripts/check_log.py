@@ -120,6 +120,7 @@ def parse_ts(raw: str) -> datetime | None:
         return None
 
 
+# quality: allow complexity — one branch per AGENTS.md log rule, each with a negative control
 def check(text: str, fields: list[str], expect: dict, entry_regex: str, prompt_header: str) -> list[tuple]:
     """Return a list of (status, check, detail) tuples."""
     results: list[tuple] = []

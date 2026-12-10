@@ -27,6 +27,7 @@ Exit 0 when the comparison completed (any verdict), 1 FAIL (a run crashed), 2 us
 refusal, 3 not confirmed (no --yes).
 """
 
+# quality: allow-file print_calls — CLI A/B runner: the per-variant table on stdout is its output
 from __future__ import annotations
 
 import argparse

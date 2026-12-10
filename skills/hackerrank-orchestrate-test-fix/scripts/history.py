@@ -13,6 +13,7 @@ the CSV; nothing is estimated. Standard library only.
 Exit 0 on success, 1 when the history has no experiment rows (UNKNOWN), 2 on usage errors.
 """
 
+# quality: allow-file print_calls — CLI report: stdout is the session summary the participant reads
 from __future__ import annotations
 
 import argparse

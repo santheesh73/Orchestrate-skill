@@ -66,6 +66,7 @@ def short(value, limit: int = 60) -> str:
     return text if len(text) <= limit else text[: limit - 3] + "..."
 
 
+# quality: allow complexity — per-field scoring with JSON and confusion options; tested
 def score(pred: dict, gold: dict, fields: list[str], normalize: bool,
           json_fields: tuple = ()) -> tuple[list[tuple], list[dict]]:
     out: list[tuple] = []
