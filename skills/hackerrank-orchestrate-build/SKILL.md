@@ -41,6 +41,7 @@ One tool, the loop, `submit_*`, a two-rule engine, the gate, the writer. Run 3 s
 Prompt: `../hackerrank-orchestrate/references/prompts.md` §04.
 
 - Tools: `references/tools.md`. Prompts: `references/prompts.md`. Guardrails: `references/guardrails.md`. Provider quirks: `references/model-adapters.md`.
+- Write every file to `references/code-quality.md` (names, types, errors, logging, config, tests); replace each `test_guarantees.py` stub as its component lands.
 - Per-row safety: validate → retry once → honest fallback/escalation row → log traceback → continue. Checkpoint per row; resume skips done ids.
 - Cache: key `sha256(input + prompt_version + model)`; `--from-cache` replays with zero API calls.
 - Cost per row logged; hard budget stop writes fallback rows for the rest, never a partial file.
@@ -56,6 +57,7 @@ Prompt: `../hackerrank-orchestrate/references/prompts.md` §04.
 - Key evaluation numbers written as Markdown prose (README or `evaluation/report.md`).
 - README runs from a fresh venv in ≤3 commands; `.env.example`; pinned dependencies; secrets only from env vars.
 - Rationale in docstrings and comments beside constants: the code judge reads source, not README claims.
+- How each file is written (naming, types, errors, logging, config, lint, tests, no over-abstraction): `references/code-quality.md`, checked by `code_quality.py`.
 
 ## Assets
 

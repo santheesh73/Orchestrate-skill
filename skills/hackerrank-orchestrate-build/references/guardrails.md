@@ -27,3 +27,5 @@ When in doubt, the gate chooses the safe value the contract allows (escalate / n
 5. Budget set to 0 → every row is a fallback row, file is still contract-valid.
 
 Generate hostile variants with `adversarial_rows.py` (test-fix skill); never edit the dataset.
+
+These five are part of the nine required guarantee tests in `code-quality.md` §9 (stubs in `../assets/test_guarantees.py.tmpl`): 1 → test 9, 2 → test 3, 3 → test 4, 4 and 5 → test 5.

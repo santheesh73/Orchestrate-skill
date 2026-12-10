@@ -8,7 +8,9 @@ class Adapter(Protocol):
     # StepResult: tool_calls[{id, name, args}], text, usage{input, output, cache_read, cache_write}, stop
 ```
 
-The loop, schema and engine never import a provider SDK. Check the provider's current docs on the day: the notes below describe shapes as of late 2026 and do change.
+The loop, schema and engine never import a provider SDK.
+
+The Protocol earns its place only with **two implementations**: the live provider adapter and the cache-replay adapter that `--from-cache` and the offline tests use (both shipped). With only one, use a plain function instead; `code_quality.py` flags a Protocol or ABC with one implementation as `over_abstraction` (`code-quality.md` §3). Check the provider's current docs on the day: the notes below describe shapes as of late 2026 and do change.
 
 ## Tool calling and structured output
 
