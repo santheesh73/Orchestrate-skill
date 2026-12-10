@@ -103,6 +103,9 @@ def plan_checks(root: Path, contract: dict) -> list[tuple[str, str, list[str]]]:
 
 
 def main() -> int:
+    if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
+        print(__doc__)
+        return 0
     event = read_event()
     if event.get("stop_hook_active"):
         return 0

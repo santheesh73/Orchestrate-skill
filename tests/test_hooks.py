@@ -165,3 +165,15 @@ def test_installer_keeps_differing_hook_file_and_rejects_bad_json(tmp_path):
     (tmp_path / ".claude" / "settings.json").write_text("{not json")
     bad = run("install_enforcement", tmp_path)
     assert bad.returncode == 1 and (tmp_path / ".claude" / "settings.json").read_text() == "{not json"
+
+
+def test_installer_reports_installed_then_present(tmp_path):
+    first = run("install_enforcement", tmp_path)
+    assert "PASS agents/judge.md: installed" in first.stdout
+    assert "PASS agents/judge.md: already present" in run("install_enforcement", tmp_path).stdout
+
+
+def test_hooks_have_help():
+    for script in (GATE, SHAPE):
+        r = subprocess.run([sys.executable, "-I", str(script), "--help"], capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0 and "hook" in r.stdout.lower()

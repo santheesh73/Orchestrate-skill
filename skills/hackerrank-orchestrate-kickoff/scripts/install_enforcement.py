@@ -52,10 +52,12 @@ def copy_tree(kind: str, target: Path, dry_run: bool) -> list[str]:
         if dst.exists() and dst.read_bytes() != src.read_bytes():
             report.append(f"UNKNOWN {kind}/{src.name}: an existing different file was kept; compare by hand")
             continue
-        if not dst.exists() and not dry_run:
+        existed = dst.exists()
+        if not existed and not dry_run:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-        report.append(f"PASS {kind}/{src.name}: {'present' if dst.exists() else 'installed'}")
+        verb = "already present" if existed else ("would install" if dry_run else "installed")
+        report.append(f"PASS {kind}/{src.name}: {verb}")
     return report
 
 

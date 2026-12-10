@@ -42,6 +42,9 @@ def shape_fails(script: Path, path: Path) -> list[str]:
 
 
 def main() -> int:
+    if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
+        print(__doc__)
+        return 0
     event = read_event()
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd())
     raw = (event.get("tool_input") or {}).get("file_path")
