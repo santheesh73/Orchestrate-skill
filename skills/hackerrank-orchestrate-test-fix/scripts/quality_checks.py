@@ -28,7 +28,8 @@ COMPLEXITY_FAIL = 15
 MAX_PROMPT_CHARS = 400
 DUPLICATE_WINDOW = 6
 ALLOWED_NUMBERS = {0, 1, -1, 2}
-BANNED = {"data", "tmp", "temp", "res", "helper", "stuff", "do_it", "process", "handle"}
+BANNED = {"data", "tmp", "temp", "res", "helper", "stuff", "do_it"}
+BANNED_FUNCTIONS = {"process", "handle"}  # as variable names (a file handle) they are fine
 NUMBERED = re.compile(r"^(data|result|res|tmp|temp)\d+$")
 BANNED_MODULES = {"helpers", "helper", "utils", "misc"}
 CONSTANT_MODULES = {"constants", "config", "settings"}
@@ -174,8 +175,8 @@ def is_main_guard(test: ast.expr) -> bool:
             and any(isinstance(item, ast.Constant) and item.value == "__main__" for item in test.comparators))
 
 
-def banned_reason(name: str) -> str | None:
-    if name in BANNED or NUMBERED.match(name):
+def banned_reason(name: str, is_function: bool = False) -> str | None:
+    if name in BANNED or NUMBERED.match(name) or (is_function and name in BANNED_FUNCTIONS):
         return f"`{name}` says nothing about what it holds"
     if len(name) == 1 and name != "_":
         return f"single-letter name `{name}` outside a loop, comprehension or lambda"
@@ -297,16 +298,16 @@ def loop_targets(tree: ast.Module) -> set[ast.AST]:
     return {name for target in targets for name in ast.walk(target)}
 
 
-def named_sites(tree: ast.Module) -> Iterator[tuple[str, int]]:
-    """Every name the author chose: functions, classes, parameters and assigned variables."""
+def named_sites(tree: ast.Module) -> Iterator[tuple[str, int, bool]]:
+    """Every name the author chose (name, line, is_function): functions, classes, parameters, variables."""
     exempt = loop_targets(tree)
     for node in ast.walk(tree):
         if isinstance(node, (*FUNCS, ast.ClassDef)):
-            yield node.name, node.lineno
+            yield node.name, node.lineno, isinstance(node, FUNCS)
         if isinstance(node, FUNCS):
-            yield from ((arg.arg, arg.lineno) for arg in params(node))
+            yield from ((arg.arg, arg.lineno, False) for arg in params(node))
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node not in exempt:
-            yield node.id, node.lineno
+            yield node.id, node.lineno, False
 
 
 def check_banned_names(src: SourceFile, opts: Options) -> list[Finding]:
@@ -314,8 +315,8 @@ def check_banned_names(src: SourceFile, opts: Options) -> list[Finding]:
     if src.stem in BANNED_MODULES:
         out.append(finding(src, "banned_names", 1, f"module `{src.stem}` is a dumping ground; name it by its role"))
     seen = set()
-    for name, line in named_sites(src.tree):
-        reason = banned_reason(name)
+    for name, line, is_function in named_sites(src.tree):
+        reason = banned_reason(name, is_function)
         if reason and (name, line) not in seen:
             seen.add((name, line))
             out.append(finding(src, "banned_names", line, reason))
@@ -647,7 +648,8 @@ def js_banned_names(src: SourceFile, opts: Options) -> list[Finding]:
     for match in JS_DECL.finditer(code):
         line_start = code.rfind("\n", 0, match.start()) + 1
         in_loop_head = re.search(r"\bfor\s*\(\s*$", code[line_start:match.start()])
-        reason = None if in_loop_head else banned_reason(match.group(1))
+        is_function = match.group().startswith("function")
+        reason = None if in_loop_head else banned_reason(match.group(1), is_function)
         if reason:
             out.append(finding(src, "banned_names", line_of(code, match.start()), reason))
     return out

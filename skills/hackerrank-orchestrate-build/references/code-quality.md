@@ -21,7 +21,7 @@ A rule that costs time and earns nothing the judge can see is not here. Python i
 - Functions are verb phrases saying what they decide or return: `classify_request`, `load_tickets`, `write_output`.
 - Types are nouns: `Observation`, `OutputRow`, `RuleResult`. Booleans read as questions: `is_escalated`, `has_evidence`.
 - Constants are `UPPER_SNAKE` with the unit in the name: `MAX_TOOL_CALLS`, `TIMEOUT_SECONDS`, `MAX_COST_USD`.
-- Banned: `data`, `data2`, `tmp`, `temp`, `res`, `result2`, `stuff`, `do_it`, `process` or `handle` alone, `helper`, modules `helpers.py`, `utils.py`, `misc.py`, and single letters outside loops, comprehensions, lambdas and `except … as e`.
+- Banned: `data`, `data2`, `tmp`, `temp`, `res`, `result2`, `stuff`, `do_it`, `helper`; `process` or `handle` alone as a function name; modules `helpers.py`, `utils.py`, `misc.py`; and single letters outside loops, comprehensions, lambdas and `except … as e`.
 - Use the problem statement's domain words, so the judge can map code to the task.
 
 **Why the judge cares.** Architecture (30%): the judge has minutes to find the decision points; names are the map.

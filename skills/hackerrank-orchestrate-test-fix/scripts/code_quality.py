@@ -34,7 +34,8 @@ Allow a deliberate finding on its line, on the comment line above it, or on the 
   # quality: allow-file <check> — <reason>
 An allow with no reason, an unknown check, or allow-file below the first def/class is rejected.
 Every allow is listed in the summary. Findings are capped at 10 per check ("+N more").
-Exit 1 only on FAIL. UNKNOWN and WARN exit 0. Standard library only.
+Exit 1 only on FAIL; UNKNOWN and WARN exit 0; 2 on a usage error (including no source files found).
+Standard library only.
 """
 
 from __future__ import annotations
@@ -78,6 +79,10 @@ MAX_SHOWN = 10
 RUFF_TIMEOUT_SECONDS = 30
 ALLOW_RE = re.compile(r"(?:#|//)\s*quality:\s*allow(?P<scope>-file)?\s+(?P<check>[\w-]+)(?P<rest>.*)$")
 RUFF_LINE = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?P<message>.+)$")
+
+
+class NoSourcesError(ValueError):
+    """No .py/.js/.ts file under the given paths: a usage error, never a silent pass."""
 
 
 @dataclass(frozen=True)
@@ -308,7 +313,7 @@ def gather(args: argparse.Namespace, sources: list[SourceFile]) -> tuple[list[Fi
 def run_checks(args: argparse.Namespace) -> tuple[list[CheckResult], list[Allow]]:
     sources = load_sources([Path(path) for path in args.paths], args.exclude)
     if not sources:
-        raise SystemExit(f"code_quality.py: no .py/.js/.ts files under {', '.join(args.paths)}")
+        raise NoSourcesError(f"code_quality.py: no .py/.js/.ts files under {', '.join(args.paths)}")
     findings, note = gather(args, sources)
     allows = [allow for src in sources for allow in parse_allows(src)]
     findings, used = apply_allows(findings, allows, sources)
@@ -385,7 +390,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.list_checks:
         print("\n".join(f"{name}\t{info.section}\t{info.hint}" for name, info in CHECKS.items()))
         return 0
-    results, allows = run_checks(args)
+    try:
+        results, allows = run_checks(args)
+    except NoSourcesError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     print(json_report(results, allows, args.strict) if args.json else "\n".join(text_report(results, allows)))
     return 1 if any(result.status == FAIL for result in results) else 0
 
