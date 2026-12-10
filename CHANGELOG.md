@@ -1,5 +1,32 @@
 # Changelog
 
+## 5.3.0 — 2026-12-10
+
+Adds rules and checks for how each shipped file is written, so the code Claude writes during the event reads like a careful senior engineer wrote it, and a script proves it. Existing scripts keep their behaviour.
+
+### Added
+- **`build/references/code-quality.md`**: 13 sections (naming; types and typed data; separation without over-abstraction, with the 2-minute path; error handling; logging; configuration and constants; functions; lint and format; the nine required tests; dependencies; repo hygiene; comments; TypeScript/JavaScript), each with the rule, the rubric line it serves, a BAD → GOOD snippet in Orchestrate terms and how it is checked, closing with a one-screen checklist. Why: the code judge reads only the source (architecture 30, prompt & tool craft 30, robustness 25, rigor 15), and HackerRank's guidance names readable code, visible decision points, separation without over-abstraction and no generated files in source. The skill had size rules but nothing on how each file is written.
+- **Copy-in patterns** in `build/assets/`: `solution-pyproject.toml` (ruff `E,F,W,I,B,UP,SIM,RUF` at 100 columns + pytest), `config.py.tmpl` (frozen dataclass from flags + env vars), `logging_setup.py.tmpl` (one structured JSON line per row, logs in `runs/`, never `log.txt`), `test_guarantees.py.tmpl` (the nine guarantees as `pytest.fail` stubs that cannot pass by accident, even under `python -O`), `gitignore.tmpl`. Patterns only: no domain rules, no model calls. Copied at the thin-slice step, never over an existing file (merge diff instead), skipped if the starter forbids prepared code; recorded in `DECISIONS.md`.
+- **`test-fix/scripts/code_quality.py`** (+ sibling `quality_checks.py`), stdlib only: `bare_except`, `broad_except` (`--boundary`, default `agent/runner.py::run_row`), `print_calls`, `unused_imports`, `public_type_hints`, `banned_names`, `too_many_params`, `nesting_depth`, `complexity` (WARN > 10, FAIL > 15), `magic_numbers`, `duplicate_blocks`, `over_abstraction` (one-method stateless classes, ABC/Protocol with one implementation, pass-through wrappers), `generated_in_source`, `prompt_literals`, `docstrings`, `syntax`, `ruff` (UNKNOWN when ruff is absent) and `allows`. Python exact via `ast`/`tokenize`; JS/TS by regex, labelled APPROX. `--strict`, `--json`, `--only`, `--list-checks`; ruff runs with `--no-cache` so the check never writes into the checked tree; findings capped at 10 per check with a fix hint pointing to the doc section; exit 1 only on FAIL. A separate script rather than more `code_shape.py` flags, because it needs WARN levels, allows and a different exit rule, and the hook calls the cheap checks on their own. Why: rules in prose are skipped at hour 20; a check is not.
+- **Allows**: `# quality: allow <check> — <reason>` on the line, the comment line above, or the `def` line; `# quality: allow-file <check> — <reason>` in the module header. No reason, an unknown check or a misplaced allow-file is rejected; unused allows are flagged; every allow in use is listed in the summary, so each is one you can defend in the interview.
+- Prompt pack **§12 Code quality pass** in the participant's voice, with a follow-up for a refactor that changes output. Three interview questions in `judge-topics.md` (dataclass at the model boundary, where an exception can escape, why no framework) with answer patterns that cite file:line.
+- Tests (154 → 215): `test_code_quality.py` with fixtures in `tests/fixtures/quality/` (`good_code/`, `bad_code/` with one planted defect per check, `allowed/`, `js/`): a negative and a clean control for every check, allows, `--boundary`, `--strict`, `--json`, ruff missing, ruff leaves no cache in the checked tree, git-ignored generated files, timing, template parsing and failing stubs, doc/code consistency of check names and sections; two hook tests.
+
+### Changed
+- Test-fix exit gate: `code_quality.py` → 0 FAIL, every WARN fixed or allowed with a reason, and a refactor shows 0 changed rows in `rerun_diff.py`. Master and README phase rows updated.
+- `hook_code_shape.py` also runs `code_quality.py --only bare_except,print_calls,unused_imports,public_type_hints` on the edited file. Still warn-only, now 4 s per script; the Stop hook is unchanged so turns stay fast.
+- `simplifier` ranks deletions from `code_quality.py --json` (over_abstraction, duplicate_blocks, complexity, unused_imports).
+- Selfscore `rubric-checks.md`: code_quality, ruff, typed boundary objects, structured logging, config module, the nine offline tests; versioned prompt files and typed, documented tools. Package `release-checklist.md`: `ruff format --check`, code_quality 0 FAIL, no generated files in the zip, offline tests pass from the clean-room unzip.
+- `architecture.md` shows the per-row boundary as `run_row` (the one broad except); `guardrails.md` maps its five tests onto the nine; `model-adapters.md` says the Adapter Protocol needs two implementations (live + cache replay), matching `over_abstraction`.
+- Prompt counts in the README and master skill corrected to 12.
+
+### Decisions (participant's)
+- D1: existing scripts were not refactored. They carry 16 allow comments with reasons (11 functions over complexity 15; `print` in 5 CLI scripts whose stdout is their report). Their WARNs stay visible.
+- D2: `generated_in_source` FAILs only when a generated path is not git-ignored (`git check-ignore`; with no repository, presence alone FAILs).
+- D3: an Adapter Protocol counts as justified with two implementations, live and cache replay.
+- D4: guarantee stubs use `pytest.fail` rather than `assert False` (stripped by `-O`, flagged by ruff B011).
+- `banked/` is not in the gitignore template: the build step commits banked outputs locally. It stays outside `code/`.
+
 ## 5.2.0 — 2026-12-10
 
 Turns the manual test-fix loop into a measured, script-driven optimization loop that guards against overfitting and keeps the participant in charge. Existing scripts keep their default behaviour.

@@ -222,6 +222,13 @@ def test_text_output_caps_findings_and_gives_fix_hints(tmp_path):
     assert "-> fix: log with logging" in out and "(code-quality.md §5)" in out
 
 
+@pytest.mark.skipif(not HAS_RUFF, reason="ruff not installed")
+def test_running_ruff_leaves_no_cache_in_the_checked_tree(tmp_path):
+    shutil.copytree(GOOD, tmp_path / "code")
+    assert cq(tmp_path / "code").returncode == 0
+    assert not list((tmp_path / "code").rglob(".ruff_cache"))
+
+
 def test_ruff_missing_is_unknown_not_fail():
     proc = cq(GOOD, env=without_ruff_env())
     assert "UNKNOWN ruff: ruff is not on PATH" in proc.stdout

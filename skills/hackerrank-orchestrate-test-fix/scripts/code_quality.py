@@ -185,7 +185,7 @@ def check_ruff(sources: list[SourceFile], ruff_bin: str | None) -> CheckResult:
     if ruff_bin is None:
         return CheckResult("ruff", "UNKNOWN", "ruff is not on PATH; stdlib checks still ran (say so at the gate)")
     try:
-        proc = subprocess.run([ruff_bin, "check", "--quiet", "--output-format", "concise", *files],
+        proc = subprocess.run([ruff_bin, "check", "--no-cache", "--quiet", "--output-format", "concise", *files],
                               capture_output=True, text=True, timeout=RUFF_TIMEOUT_SECONDS)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return CheckResult("ruff", "UNKNOWN", f"ruff did not run ({type(exc).__name__})")

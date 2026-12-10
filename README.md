@@ -26,7 +26,7 @@ No solution code yet. At every design fork give me options and let me choose.
 |---|---|---|
 | 0–1 | [`hackerrank-orchestrate-kickoff`](skills/hackerrank-orchestrate-kickoff/SKILL.md) | log valid (`check_log.py`) · `CONTRACT.md` · data profiled (`profile_data.py`) · archetype chosen by you |
 | 1–8 | [`hackerrank-orchestrate-build`](skills/hackerrank-orchestrate-build/SKILL.md) | `DESIGN.md` agreed by hour 3 · valid full `output.csv` (`preflight.py`) · banked copy |
-| 8–18 | [`hackerrank-orchestrate-test-fix`](skills/hackerrank-orchestrate-test-fix/SKILL.md) | tune/check split (`split_samples.py`) · every change through `experiment.py` (keep rule: tune gain > noise floor, check held) · `history.py` summary · `coupling_scan.py` + `code_shape.py` pass |
+| 8–18 | [`hackerrank-orchestrate-test-fix`](skills/hackerrank-orchestrate-test-fix/SKILL.md) | tune/check split (`split_samples.py`) · every change through `experiment.py` (keep rule: tune gain > noise floor, check held) · `history.py` summary · `coupling_scan.py` + `code_shape.py` pass · `code_quality.py` 0 FAIL, each WARN fixed or allowed with a reason |
 | 14–20 | [`hackerrank-orchestrate-interview`](skills/hackerrank-orchestrate-interview/SKILL.md) | every constant has provenance (`interview_drill.py`) · one full mock · weakest answer rewritten |
 | ~18 | [`hackerrank-orchestrate-selfscore`](skills/hackerrank-orchestrate-selfscore/SKILL.md) | every check cites file:line or UNKNOWN · one highest-value fix |
 | 20–22 | [`hackerrank-orchestrate-package`](skills/hackerrank-orchestrate-package/SKILL.md) | clean-room replay reproduces `output.csv` byte-for-byte (`package_submission.py --clean-room`) |
@@ -39,6 +39,7 @@ No solution code yet. At every design fork give me options and let me choose.
 - **hackerrank-orchestrate** (master). Scoring with every sub-weight, the 24-hour clock (design capped at 2 hours; first valid full CSV banked by hour 8), the working files (`docs/STATUS.md`, `CONTRACT.md`, `DESIGN.md`, `DECISIONS.md`, `CONSTANTS.md`, `FAILURE-MODES.md`, `experiments.md`), 12 hard rules, the ownership protocol for the transcript and interview, and a failure-routing table. References: rubric, winner patterns, editions, transcript examples, behind-schedule cuts, past failure modes.
 - **kickoff.** Logging exactly per `AGENTS.md`, contract extraction, data profiling, archetype choice.
 - **build.** The default architecture: 2–4 read-only tools → a model-driven loop (`run_agent`) → a strict `submit_*` answer → a deterministic rule engine with `reads` sets → a gate that enforces safety → per-row fallback, replay cache, atomic writer. Model-agnostic adapters (Anthropic, OpenAI, Gemini), prompt and tool templates, guardrails, code-shape targets, and templates for your docs and README.
+- **Code quality** (build, [`references/code-quality.md`](skills/hackerrank-orchestrate-build/references/code-quality.md)): how each file is written — naming, types, separation without over-abstraction, errors, logging, config, functions, lint, the nine guarantee tests, dependencies, hygiene, comments, TS/JS — each rule with its rubric line, a BAD→GOOD snippet and its check; plus copy-in patterns (ruff/pytest config, config, logging, failing test stubs, gitignore).
 - **test-fix.** Noise floor, one-change-at-a-time change records, whole-output diffs, error classes, justification quality, adversarial rows, overfitting guards.
 - **Optimize mode** (test-fix): a bounded loop over a hypothesis queue you approve, using the levers playbook; stops on an empty queue, 3 reverts in a row, ceilings under the noise floor, the time box, the budget, or hour 18.
 - **interview.** Questions grounded in your code, the walkthrough of one input, the four-beat answer pattern, a never-claim list, and a one-question-at-a-time mock.
@@ -67,6 +68,7 @@ No solution code yet. At every design fork give me options and let me choose.
 | `history.py` | test-fix | the session's accuracy story; `--markdown` writes a MEASURED `evaluation/iteration-summary.md` |
 | `coupling_scan.py` | test-fix | sample literals hardcoded in code |
 | `code_shape.py` | test-fix | shipped size, functions >60 lines, TODOs, commented code, absolute paths, secrets |
+| `code_quality.py` | test-fix | how each file is written: bare/broad excepts, print, unused imports, type hints, banned names, params, nesting, complexity, magic numbers, duplicates, over-abstraction, generated files, prompt literals, docstrings, ruff; allows need a reason; `--strict`, `--json`; WARN level |
 | `adversarial_rows.py` | test-fix | injection/empty/garbled/contradictory/oversized/mixed-language variants in a separate file |
 | `interview_drill.py` | interview | questions from your constants, thresholds, orderings and worst rows |
 | `package_submission.py` | package | contract-checked bundle, manifest, scans, clean-room replay |
