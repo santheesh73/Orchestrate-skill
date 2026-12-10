@@ -95,10 +95,10 @@ def block_message(check: str, fails: list[str], command: str) -> str:
 
 
 def plan_checks(root: Path, contract: dict) -> list[tuple[str, str, list[str]]]:
-    checks = [("log check", "check_log.py", ["--contract", str(CONTRACT)])]
+    checks = [("log check", "check_log.py", ["--contract", CONTRACT.as_posix()])]
     output = contract.get("output", "output.csv") if isinstance(contract.get("output"), str) else "output.csv"
     if (root / output).is_file():
-        checks.append(("output preflight", "preflight.py", ["--contract", str(CONTRACT), output]))
+        checks.append(("output preflight", "preflight.py", ["--contract", CONTRACT.as_posix(), output]))
     return checks
 
 
