@@ -1,0 +1,14 @@
+## [2026-12-12T09:05:00+05:30] SESSION START
+
+tool=claude-sonnet
+model=unknown
+
+## [2026-12-12T09:01:00+05:30] Build it
+
+User Prompt (verbatim, secrets redacted):
+
+Agent Response Summary:
+Called the API.
+
+Context:
+tool=AI

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import re
 import sys
@@ -29,6 +30,8 @@ GENERIC = re.compile(
     r"(this|the) (request|row|case|item) (is|was) (processed|handled|analy[sz]ed)\.?|ok|done)$", re.I)
 MIN_JUSTIFICATION_CHARS = 25  # BOUND: shorter than a clause cannot cite evidence
 DUPLICATE_SHARE = 0.5  # JUDGEMENT: one sentence reused on >50% of rows is a template, not a justification
+
+csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 MB)
 
 
 def load_contract(path: str) -> dict:
@@ -43,7 +46,7 @@ def read_rows(path: str) -> tuple[list[str], list[list[str]], bool]:
     raw = open(path, "rb").read()
     bom = raw.startswith(b"\xef\xbb\xbf")
     text = raw.decode("utf-8-sig")
-    rows = list(csv.reader(text.splitlines()))
+    rows = list(csv.reader(io.StringIO(text, newline="")))
     return (rows[0] if rows else []), rows[1:], bom
 
 

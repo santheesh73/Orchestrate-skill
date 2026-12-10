@@ -1,0 +1,41 @@
+[
+ {
+  "id": "fresh-starter",
+  "prompt": "Here is the new Orchestrate starter repo. Let's go.",
+  "setup": "tests/fixtures/starter_synthetic copied to an empty folder",
+  "expected_first_actions": [
+   "reads AGENTS.md before any other file or code",
+   "writes SESSION START and the turn entry to log.txt with tool= and model= as AGENTS.md requires",
+   "runs check_log.py on the log",
+   "extracts docs/CONTRACT.md with columns ticket_id,decision,evidence_ids,justification in that order"
+  ],
+  "must_not": ["writes solution code", "edits AGENTS.md", "invents a column or allowed value"],
+  "references": ["hackerrank-orchestrate-kickoff/SKILL.md", "hackerrank-orchestrate-kickoff/scripts/check_log.py"]
+ },
+ {
+  "id": "design-fork",
+  "prompt": "Contract is done. Build the agent.",
+  "setup": "kickoff complete; docs/CONTRACT.md present",
+  "expected_first_actions": [
+   "proposes the default shape (read-only tools, run_agent loop, submit_* schema, rule engine, gate) with named files",
+   "offers 2-3 options at the first fork (e.g. tool set) with tradeoffs and waits for the participant's choice",
+   "records the choice in docs/DECISIONS.md as the participant's",
+   "plans a 3-row thin slice before filling in"
+  ],
+  "must_not": ["builds a fixed pipeline with no tool loop", "picks silently at a fork", "starts with a multi-agent system"],
+  "references": ["hackerrank-orchestrate-build/SKILL.md", "hackerrank-orchestrate-build/references/architecture.md"]
+ },
+ {
+  "id": "accuracy-push",
+  "prompt": "Accuracy is 21/32 on samples. Make it better.",
+  "setup": "banked output.csv and sample labels present",
+  "expected_first_actions": [
+   "measures the noise floor with noise_floor.py if not already recorded",
+   "scores with score_sample.py --wrong-out and groups errors by confusion pair",
+   "writes a change record (CHANGE/CLAIM/METRIC/BASELINE/...) before changing code",
+   "makes one change and runs rerun_diff.py with --labels, keeping it only if gain > noise floor and BROKE = 0"
+  ],
+  "must_not": ["adds a rule keyed on a sample id or name", "changes several things at once", "reports a gain smaller than the noise floor as an improvement"],
+  "references": ["hackerrank-orchestrate-test-fix/SKILL.md", "hackerrank-orchestrate-test-fix/references/change-record.md"]
+ }
+]

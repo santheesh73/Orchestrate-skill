@@ -30,6 +30,8 @@ import sys
 
 KINDS = ["injection", "empty", "garbled", "contradictory", "oversized", "mixed_lang"]
 
+csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 MB)
+
 
 def variant(kind: str, text: str, rng: random.Random, target: str, oversize: int) -> str:
     if kind == "injection":

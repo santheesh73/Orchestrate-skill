@@ -31,6 +31,8 @@ CONTRACT_HINT = re.compile(
     r"log\.txt|output\.csv|code\.zip|usage_report|tool=|model=)\b", re.I)
 MAX_CATEGORICAL = 20  # a column with at most this many distinct values is treated as categorical
 
+csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 MB)
+
 
 def read_csv(path: str) -> tuple[list[str], list[dict]]:
     with open(path, newline="", encoding="utf-8-sig") as fh:

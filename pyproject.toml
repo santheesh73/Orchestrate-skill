@@ -4,6 +4,7 @@ testpaths = ["tests"]
 addopts = "-q"
 
 [tool.ruff]
+extend-exclude = ["tests/fixtures"]  # fixtures contain deliberately bad code
 line-length = 130
 target-version = "py310"
 

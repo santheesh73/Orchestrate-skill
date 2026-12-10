@@ -20,6 +20,8 @@ import argparse
 import csv
 import sys
 
+csv.field_size_limit(16 * 1024 * 1024)  # BOUND: allow long free-text cells (16 MB)
+
 
 def load(path: str, id_col: str) -> dict[str, dict]:
     with open(path, newline="", encoding="utf-8-sig") as fh:
