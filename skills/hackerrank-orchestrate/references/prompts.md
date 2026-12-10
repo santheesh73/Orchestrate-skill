@@ -1,6 +1,6 @@
 # Paste-ready prompt pack
 
-Ten prompts for the ten moments that matter, written in the participant's voice. `log.txt` records your prompts word for word, so each one shows ownership: it names files, functions, fields and thresholds, says how the result will be checked, and sets one constraint. Fill every `<placeholder>` before sending; a prompt sent with a placeholder still in it reads as copy-paste in the transcript. Edit the wording so it sounds like you.
+Eleven prompts for the moments that matter, written in the participant's voice. `log.txt` records your prompts word for word, so each one shows ownership: it names files, functions, fields and thresholds, says how the result will be checked, and sets one constraint. Fill every `<placeholder>` before sending; a prompt sent with a placeholder still in it reads as copy-paste in the transcript. Edit the wording so it sounds like you.
 
 Script paths are written as `<skills>/…`: the installed skills folder, usually `~/.claude/skills`. The three agents (`adversary`, `simplifier`, `judge`) exist once the kickoff skill's enforcement kit is installed.
 
@@ -26,6 +26,11 @@ Script paths are written as `<skills>/…`: the installed skills folder, usually
 | `<HHMM>` | time stamp for the run file | the clock |
 | `<code dir>` | the folder holding your shipped code | e.g. `code/` |
 | `<line>` | a line number an agent or script reported | the finding you are quoting |
+| `<queue ids>` / `<dropped ids>` | experiment ids from the queue you approved or dropped | `docs/experiments.md` queue |
+| `<reason>` | your reason, in your words | you |
+| `<baseline csv>` | the current baseline file | `runs/baseline_<HHMM>.csv` |
+| `<budget>` | the most you will spend on Class B runs, e.g. `$3` | your budget |
+| `<minutes>` | the time box for the loop (default 90) | `docs/STATUS.md` |
 
 ## 01 Kickoff (hour 0)
 
@@ -140,6 +145,19 @@ Afterwards help me rewrite my weakest answer in plain words: direct answer, one 
 Don't write my answers for me before I've tried them out loud.
 ```
 Good follow-up if it goes wrong: "The judge marked my answer on `<cap>` unsupported: I said 'tuned on samples' but there's no sweep in experiments.md. Help me say honestly that it's a BOUND and what I'd measure next."
+
+## 11 Optimize mode (from hour 8-9)
+
+```
+Start optimize mode. Here is my approved queue, in this order: <queue ids>. I dropped <dropped ids> because <reason>.
+Use runs/split.json, runs/noise.json and baseline <baseline csv>; don't re-split or re-measure the floor mid-loop.
+One change per item, then experiment.py --git with --split runs/split.json --noise-floor runs/noise.json;
+Class B items go through prompt_ab.py --repeats 2 --max-cost <budget> first.
+Follow the verdict: KEEP commits locally; on REVERT show me the git restore command and wait for my OK.
+Stop at an empty queue, 3 reverts in a row, ceilings under the floor, <minutes> minutes, <budget>, or hour 18,
+then run history.py --markdown and propose the next queue. Never change a prompt or rule for one row.
+```
+Good follow-up if it goes wrong: "experiment.py says `REVERT — overfitting: tune gain but check dropped (decision check -2 beyond floor 0)`. Restore it, and tell me which tune rows the change was really fitting before we queue anything similar."
 
 ## Writing your own prompts
 
