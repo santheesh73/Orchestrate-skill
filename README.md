@@ -45,7 +45,7 @@ No solution code yet. At every design fork give me options and let me choose.
 - **selfscore.** Rubric checks per signal, each with evidence or UNKNOWN; names the weakest sub-dimension and the single best fix.
 - **Enforcement kit** (kickoff, opt-in): `install_enforcement.py` merges deny rules for `AGENTS.md`, `.env` and `banked/`, a Stop gate (`check_log.py` + `preflight.py`) and a code-shape warning hook into the starter's `.claude/`.
 - **Read-only subagents** (installed by the kit): `adversary` (test-fix attacks), `simplifier` (cut list before freeze), `judge` (mock interviewer that can't read your notes).
-- **Prompt pack** (master, `references/prompts.md`): 10 paste-ready prompts in your voice, each with a verification step and a follow-up for when it goes wrong.
+- **Prompt pack** (master, `references/prompts.md`): 12 paste-ready prompts in your voice, each with a verification step and a follow-up for when it goes wrong.
 - **Contract draft** (kickoff): `draft_contract.py` turns the sample output into `docs/CONTRACT.draft.md` with every field INFERRED, for you to confirm and rename.
 - **package.** Explicit-list `code.zip` with a SHA-256 manifest, secret/absolute-path scans, a clean-room replay, and a release checklist. Uploading stays your action.
 

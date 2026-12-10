@@ -16,10 +16,14 @@ Mark each line PASS / FAIL / UNKNOWN with the evidence. UNKNOWN is not a pass; t
 - [ ] Cache included if the README replays from it; replay costs 0 API calls
 - [ ] No dataset bloat unless the instructions require it; no analysis/profiling code in the shipped path
 - [ ] `code_shape.py` 0 FAIL; `coupling_scan.py` PASS
+- [ ] `code_quality.py <shipped paths>` 0 FAIL, every remaining WARN allowed with a reason you can defend
+- [ ] `ruff format --check` clean and `ruff check` 0 errors on the shipped code (UNKNOWN if ruff is not installed: say so)
+- [ ] No generated files in the zip: no `__pycache__/`, `.pyc`, `runs/`, `cache/` (unless the rules allow it and DECISIONS.md says why), `logs/`, `*.csv` other than required outputs, notebooks (read the zip listing)
 - [ ] Evaluation numbers present as Markdown prose (`evaluation/report.md` or README), labelled MEASURED
 
 ## Reproducibility
 - [ ] `PASS clean-room` from the README's own command
+- [ ] Offline tests pass from the clean-room unzip: in the unzipped copy, with no API key set, `python -m pytest` passes
 - [ ] Output hash in the manifest matches the file being uploaded
 
 ## Last look

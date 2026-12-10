@@ -15,7 +15,7 @@ def text():
 def test_every_named_script_exists():
     names = set(re.findall(r"\b([a-z_]+\.py)\b", text()))
     scripts = {p.name for p in SKILLS.glob("*/scripts/*.py")}
-    solution_files = {"engine.py", "gate.py", "csv_writer.py", "rules.py"}  # the participant's code, not ours
+    solution_files = {"engine.py", "gate.py", "csv_writer.py", "rules.py", "main.py"}  # the participant's code, not ours
     missing = sorted(names - scripts - solution_files)
     assert not missing, missing
     assert {"check_log.py", "preflight.py", "noise_floor.py", "rerun_diff.py", "package_submission.py"} <= names
@@ -42,7 +42,7 @@ def test_every_placeholder_is_explained():
     assert not missing, missing
 
 
-def test_eleven_prompts_each_with_a_follow_up():
+def test_twelve_prompts_each_with_a_follow_up():
     body = text()
-    assert len(re.findall(r"^## \d\d ", body, re.M)) == 11
-    assert body.count("Good follow-up if it goes wrong:") == 11
+    assert len(re.findall(r"^## \d\d ", body, re.M)) == 12
+    assert body.count("Good follow-up if it goes wrong:") == 12

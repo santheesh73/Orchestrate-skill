@@ -8,7 +8,7 @@ The master skill's hard rules are prose, and prose gets forgotten at hour 20. Th
 |---|---|---|---|
 | `settings.json` → `permissions.deny` | every tool call | no edits to `AGENTS.md`; no reading or editing `.env` / `.env.*` (`.env.example` stays allowed); no `rm -r`/`rm -rf` on `banked/` | yes, the call is refused |
 | `hooks/hook_gate.py` | `Stop` | the log check and, once `output.csv` exists, the output preflight both pass | yes, Claude must fix and continue |
-| `hooks/hook_code_shape.py` | `PostToolUse` on `Edit\|Write\|MultiEdit` | the edited shipped source file has no function over 60 lines, no to-do markers, no absolute paths, no secrets | never; a warning Claude sees |
+| `hooks/hook_code_shape.py` | `PostToolUse` on `Edit\|Write\|MultiEdit` | the edited shipped source file has no function over 60 lines, no to-do markers, no absolute paths, no secrets (`code_shape.py`), and no bare/silent except, `print` outside `main()`, unused import or untyped public function (`code_quality.py --only …`) | never; a warning Claude sees |
 | `agents/adversary.md`, `simplifier.md`, `judge.md` | on delegation | read-only reviewers (test-fix, package, interview) | never; they only report |
 
 ## Install

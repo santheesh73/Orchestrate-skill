@@ -42,6 +42,7 @@ Keep rule: tune gain above the tune floor, check not dropping beyond the check f
 - **Ablation**: switch off one component (e.g. the gate's citation check) and show its effect disappears. One good ablation is enough to discuss.
 - **Overfitting guard**: `references/overfitting.md`. `coupling_scan.py --data dataset/*.csv --code <code> --spec problem_statement.md AGENTS.md`. A hit on schema vocabulary (system ids, category names used by every row) is not overfitting: put it in `docs/coupling_allowlist.txt` with a `#` comment giving its provenance, and pass `--allowlist`. Never allowlist a row id, a name or an amount.
 - **Code shape**: `code_shape.py <shipped paths> --exclude 'analysis/*'` — ≤4.5k lines, no function >60 lines, no TODOs, abs paths or secrets. On failures, delegate to the read-only `simplifier` agent for a ranked cut list; the participant decides what to cut.
+- **Code quality**: `code_quality.py <shipped paths> --exclude 'tests/*' --exclude 'analysis/*'` — no bare/silent excepts, no `print` outside `main()`, no unused imports, no generated files in source, ruff clean (rules: `../hackerrank-orchestrate-build/references/code-quality.md`). Prompt: `../hackerrank-orchestrate/references/prompts.md` §12. Fix every FAIL; decide each WARN with the participant (fix it, or allow it with a reason). A refactor must not change output: `rerun_diff.py` on the banked CSV shows 0 changed rows.
 - **Determinism**: replay twice from cache → `rerun_diff.py` 0 changed rows.
 
 ## Scripts
@@ -54,13 +55,14 @@ Keep rule: tune gain above the tune floor, check not dropping beyond the check f
 | `noise_floor.py` | label flips across repeated cold runs |
 | `coupling_scan.py` | sample literals (ids, names, amounts) hardcoded in code |
 | `code_shape.py` | size, long functions, TODOs, commented code, abs paths, secrets |
+| `code_quality.py` | excepts, print, unused imports, type hints, names, params, nesting, complexity, magic numbers, duplicates, over-abstraction, generated files, prompt literals, docstrings, ruff; `--strict`, `--json`, allows with reasons |
 | `split_samples.py` | tune/check holdout split (`runs/split.json`) |
 | `experiment.py` | one loop round: run, preflight, score per part, diff, keep rule, change record, history |
 | `prompt_ab.py` | Class B A/B with repeats, paired comparison, cost estimate, budget guard |
 | `history.py` | session summary; `--markdown` writes `evaluation/iteration-summary.md` |
 | `adversarial_rows.py` | injection/empty/garbled/contradictory/oversized/mixed-language variants, separate file |
 
-All stdlib-only; `--help` on each; PASS/FAIL/UNKNOWN per check; non-zero exit on FAIL.
+All stdlib-only; `--help` on each; PASS/FAIL/UNKNOWN per check (`code_quality.py` adds WARN); non-zero exit on FAIL.
 
 ## Exit gate
 
@@ -71,5 +73,6 @@ All stdlib-only; `--help` on each; PASS/FAIL/UNKNOWN per check; non-zero exit on
 | Contract clean | `preflight.py --contract docs/CONTRACT.md output.csv` → 0 FAIL |
 | No sample coupling | `coupling_scan.py` → SUMMARY PASS |
 | Code shape | `code_shape.py` → 0 FAIL |
+| Code quality | `code_quality.py` → 0 FAIL; every WARN fixed or allowed with a reason (listed in its summary) |
 | Adversarial file run without crash, no injected value obeyed | run log + rerun of `preflight.py` on the adversarial output |
 | Every kept change has a record with a verdict | `docs/experiments.md` |
