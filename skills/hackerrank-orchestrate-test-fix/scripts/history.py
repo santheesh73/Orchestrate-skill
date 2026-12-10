@@ -20,7 +20,7 @@ import csv
 import sys
 from pathlib import Path
 
-BARS = "▁▂▃▄▅▆▇█"
+BARS = "_.:-=+*#"  # ASCII on purpose: Windows consoles default to cp1252
 
 
 def num(value: str, default: float = 0.0) -> float:

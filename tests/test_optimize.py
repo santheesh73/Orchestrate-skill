@@ -264,7 +264,9 @@ def test_history_summary_matches_csv(proj, monkeypatch):
     assert r.returncode == 0
     assert "2 changes tried, 1 kept, 1 reverted; decision 4->6/6 on the labelled sample" in r.stdout
     assert "PASS rejected: E2" in r.stdout and "overfitting" in r.stdout
-    md = (proj / "evaluation/iteration-summary.md").read_text()
+    spark = next(ln for ln in r.stdout.splitlines() if "sparkline" in ln)
+    spark.encode("cp1252")  # a Windows console must be able to print the summary
+    md = (proj / "evaluation/iteration-summary.md").read_text(encoding="utf-8")
     assert "MEASURED" in md and "| E1 |" in md and "| E2 |" in md
     empty = proj / "runs/empty.csv"
     empty.write_text("")
