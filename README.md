@@ -42,6 +42,10 @@ No solution code yet. At every design fork give me options and let me choose.
 - **test-fix.** Noise floor, one-change-at-a-time change records, whole-output diffs, error classes, justification quality, adversarial rows, overfitting guards.
 - **interview.** Questions grounded in your code, the walkthrough of one input, the four-beat answer pattern, a never-claim list, and a one-question-at-a-time mock.
 - **selfscore.** Rubric checks per signal, each with evidence or UNKNOWN; names the weakest sub-dimension and the single best fix.
+- **Enforcement kit** (kickoff, opt-in): `install_enforcement.py` merges deny rules for `AGENTS.md`, `.env` and `banked/`, a Stop gate (`check_log.py` + `preflight.py`) and a code-shape warning hook into the starter's `.claude/`.
+- **Read-only subagents** (installed by the kit): `adversary` (test-fix attacks), `simplifier` (cut list before freeze), `judge` (mock interviewer that can't read your notes).
+- **Prompt pack** (master, `references/prompts.md`): 10 paste-ready prompts in your voice, each with a verification step and a follow-up for when it goes wrong.
+- **Contract draft** (kickoff): `draft_contract.py` turns the sample output into `docs/CONTRACT.draft.md` with every field INFERRED, for you to confirm and rename.
 - **package.** Explicit-list `code.zip` with a SHA-256 manifest, secret/absolute-path scans, a clean-room replay, and a release checklist. Uploading stays your action.
 
 ## Scripts (Python 3.10+, standard library only, `--help` on each, PASS/FAIL/UNKNOWN output, non-zero exit on FAIL)
@@ -49,6 +53,8 @@ No solution code yet. At every design fork give me options and let me choose.
 | Script | Skill | Checks |
 |---|---|---|
 | `check_log.py` | kickoff | log entries, required fields (`tool=`, `model=`), placeholder/model-as-tool values, prompt blocks, order, secrets |
+| `draft_contract.py` | kickoff | drafts `docs/CONTRACT.draft.md` from the sample output (columns, ids, row relation, allowed values, JSON block); never writes `CONTRACT.md` |
+| `install_enforcement.py` | kickoff | installs/merges hooks, deny rules and agents into `.claude/`; never overwrites; `--dry-run` |
 | `profile_data.py` | kickoff | row counts, label distribution, missing values, id uniqueness, sample-vs-eval shift, contract hints from the starter |
 | `preflight.py` | test-fix | CSV vs `CONTRACT.md`: columns/order, ids, enums, blanks, justification quality, encoding |
 | `score_sample.py` | test-fix | accuracy per field and confusions on sample labels |
@@ -62,6 +68,13 @@ No solution code yet. At every design fork give me options and let me choose.
 
 Scripts read the contract from a fenced `json contract` block in your `docs/CONTRACT.md` (format in the kickoff skill), or from flags.
 
+## Before the event
+
+- [ ] Install: `bash install.sh` (or `install.ps1`).
+- [ ] Run the trigger eval in [`evals/run_triggers.md`](evals/run_triggers.md) (10 minutes) and save `evals/results-YYYY-MM-DD.md`.
+- [ ] Read [`failure-modes.md`](skills/hackerrank-orchestrate/references/failure-modes.md).
+- [ ] One timed rehearsal on `interviewstreet/hackerrank-orchestrate-september26`: kickoff to a banked, preflight-clean CSV, with the enforcement kit installed. Add any new failure as F8+ in `failure-modes.md`.
+
 ## FAQ
 
 **Does it write my solution?** No. It plans, checks and pushes back. Your coding agent builds what you decide, and the transcript shows you deciding.
@@ -70,7 +83,7 @@ Scripts read the contract from a fenced `json contract` block in your `docs/CONT
 
 **The starter says something different.** The starter wins. The skills say so explicitly.
 
-**Do the scripts run my code?** Only `package_submission.py --clean-room`, and only when you pass it.
+**Do the scripts run my code?** Only `package_submission.py --clean-room`, and only when you pass it. The hooks run the skill's own checkers on your log and CSV; they never run your solution.
 
 ## Development
 

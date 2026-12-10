@@ -1,5 +1,31 @@
 # Changelog
 
+## 5.1.0 — 2026-12-11
+
+Turns hard rules into checks that run on their own, and saves time during the event. Nothing that worked in 5.0.0 was restructured.
+
+### Added
+- **Enforcement kit** (`kickoff/assets/claude/`, installed by `kickoff/scripts/install_enforcement.py`). Why: rules that live only in prose get forgotten at hour 20, and `log.txt` validity and output accuracy were where past runs lost points.
+  - `settings.json` deny rules: no edits to `AGENTS.md`; no reading or editing `.env` / `.env.*` (a `!` rule keeps `.env.example`); no `rm -r`/`rm -rf` on `banked/`.
+  - `hooks/hook_gate.py` (Stop): runs `check_log.py`, and `preflight.py` once `output.csv` exists, and blocks stopping on any FAIL with the first 3 FAIL lines and a reproduce command. Exits at once when `stop_hook_active` is true; never blocks before a contract exists or when the scripts can't be found; `docs/.gate-off` is the emergency off switch.
+  - `hooks/hook_code_shape.py` (PostToolUse on Edit/Write): reports code-shape FAILs for the edited shipped file back to Claude as context. Never blocks.
+  - The installer merges into an existing `.claude/settings.json` (deny rules and hooks combined, other keys kept), prints the diff, keeps a `.bak`, and never overwrites a differing hook or agent file.
+- **Three read-only subagents** (`kickoff/assets/claude/agents/`): `adversary` (test-fix attack step), `simplifier` (before freeze and on code-shape failures), `judge` (mock interview that cannot read your notes, verdicts verified/unsupported/wrong with file:line, no numeric score). Why: a second reviewer that cannot edit gives findings you decide on, which also shows ownership in the transcript.
+- **Prompt pack** (`hackerrank-orchestrate/references/prompts.md`): 10 prompts in the participant's voice with placeholders, a verification step, one constraint, and a follow-up for when it goes wrong. Linked from each phase step. Why: the transcript records prompts word for word.
+- **`kickoff/scripts/draft_contract.py`**: writes `docs/CONTRACT.draft.md` from the sample output CSV with every field INFERRED and log fields as TODO. Never writes `CONTRACT.md`; refuses to replace a draft without `--force`. A separate script rather than more `profile_data.py` flags, because it writes a file and profiling only reads. Why: a hand-typed contract with a wrong column order surfaces only at packaging.
+- **`evals/run_triggers.md`**: a 10-minute manual protocol for checking that the skill actually loads, recorded in `evals/results-YYYY-MM-DD.md`.
+- **Tests**: `test_hooks.py` (stop loop guard, empty repo, pass, invalid log, bad CSV, log-only phase, gate-off, missing scripts, skill dir from contract, code-shape hook, settings template, installer fresh/merge/conflict/bad JSON), `test_agents_prompts.py`, `test_draft_contract.py` (preflight accepts the draft; column-order mismatch fails), a validator agent-check test.
+
+### Changed
+- Master skill `description`: added short informal phrasings ("hackerrank challenge mail came", "orchestrate starter cloned", "submission due soon", "AI judge call soon"). Why: real first messages are short, and none of the old trigger words appeared in them. Still under 1024 characters. `triggers.json` has 5 matching informal prompts.
+- Master ownership protocol: when a hook blocks, fix the cause; never remove a hook or create `docs/.gate-off` silently.
+- Kickoff: new step 2b (install the kit, participant decides) and the contract-draft step; exit gate records the kit decision.
+- `tools/validate_skills.py`: checks agent files (frontmatter, explicit `tools`, no write-capable tool, description ≤ 1024 characters) and includes hook scripts in the stdlib-only check.
+- README: the new pieces, the new scripts, and a "Before the event" checklist.
+
+### Not done
+- **Phase 5, "Reported by participants" judge questions: skipped.** The candidate write-ups (dev.to, Medium, the HackerRank blog and help center) could not be fetched from this environment (blocked hosts). The one readable source, the May 2026 starter's `evalutation_criteria.md`, lists judge criteria, not participant-reported questions. Fewer than 8 sourced questions, so per the plan nothing was added and no question was invented.
+
 ## 5.0.0 — 2026-12-10
 
 A rebuild for the December 2026 edition. The rebuild audit is in `docs/AUDIT.md`.

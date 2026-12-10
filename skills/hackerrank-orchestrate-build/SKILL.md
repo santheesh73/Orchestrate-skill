@@ -23,6 +23,8 @@ This is the default because it scores on every code sub-line and gives the inter
 
 ### 1. Design, capped at 2 hours (hours 1–3)
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §02.
+
 - Fill `assets/DESIGN.md` into `docs/DESIGN.md`: output field → source (observation / rule / constant), tools, schema, rule table with `reads`, gate, failure dispositions, cache key, budget.
 - At each fork (tools, schema fields, model tiering, what the gate may repair), give the participant 2–3 options with tradeoffs and **let them choose**; log in `docs/DECISIONS.md`.
 - Constants go in `docs/CONSTANTS.md` with provenance (SPEC / MEASURED / STANDARD / BOUND / JUDGEMENT) the moment they appear.
@@ -30,9 +32,13 @@ This is the default because it scores on every code sub-line and gives the inter
 
 ### 2. Thin slice: 3 rows end to end (hours 3–5)
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §03.
+
 One tool, the loop, `submit_*`, a two-rule engine, the gate, the writer. Run 3 sample rows. `preflight.py` on the 3-row output (contract columns). Then fill in.
 
 ### 3. Fill in and run everything (hours 5–8)
+
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §04.
 
 - Tools: `references/tools.md`. Prompts: `references/prompts.md`. Guardrails: `references/guardrails.md`. Provider quirks: `references/model-adapters.md`.
 - Per-row safety: validate → retry once → honest fallback/escalation row → log traceback → continue. Checkpoint per row; resume skips done ids.

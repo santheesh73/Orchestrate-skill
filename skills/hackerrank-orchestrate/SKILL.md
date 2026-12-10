@@ -1,6 +1,6 @@
 ---
 name: hackerrank-orchestrate
-description: START HERE for HackerRank Orchestrate, the 24-hour solo AI-agent hackathon scored on code.zip, output.csv, the AI chat transcript (log.txt) and a 30-minute AI judge interview. Use when the user mentions Orchestrate, opens a starter repo with AGENTS.md + problem_statement.md + log.txt logging, asks how the event is scored, how to spend the 24 hours, what to do next, or is behind schedule. Routes to the phase skills (kickoff, build, test-fix, interview, selfscore, package) and holds the clock, hard rules, failure routing and the ownership protocol that lifts the transcript and interview scores. Do not use for other hackathons, generic agent building, or ordinary coding with no Orchestrate context.
+description: START HERE for HackerRank Orchestrate, the 24-hour solo AI-agent hackathon scored on code.zip, output.csv, the AI chat transcript (log.txt) and a 30-minute AI judge interview. Use when the user mentions Orchestrate, opens a starter repo with AGENTS.md + problem_statement.md + log.txt logging, asks how the event is scored, how to spend the 24 hours, what to do next, or is behind schedule. Also trigger on short informal messages such as "hackerrank challenge mail came", "orchestrate starter cloned", "the hackathon problem is out", "submission due soon" or "AI judge call soon". Routes to the phase skills (kickoff, build, test-fix, interview, selfscore, package) and holds the clock, hard rules, failure routing and the ownership protocol that lifts the transcript and interview scores. Do not use for other hackathons, generic agent building, or ordinary coding with no Orchestrate context.
 ---
 
 # HackerRank Orchestrate — master plan
@@ -76,6 +76,8 @@ Create these in `docs/` at kickoff (templates in the build skill's `assets/`):
 
 ## Ownership protocol (Chat 10% + Interview 30%; detail and examples: `references/transcript.md`)
 
+Paste-ready prompts in the participant's voice for the ten key moments: `references/prompts.md`.
+
 The transcript scores how the participant directed the AI. Claude must make that direction visible:
 
 - **At every design fork, offer 2–3 options with tradeoffs; the participant chooses.** Record it in `DECISIONS.md` as theirs. Never pick silently.
@@ -84,6 +86,7 @@ The transcript scores how the participant directed the AI. Claude must make that
 - **Push back on over-building:** a second agent, a framework, a new module after hour 18. Say what it costs on the clock.
 - **Ask one sharp question when a prompt is vague,** instead of guessing.
 - **After every change, report the measured delta** and whether it beat the noise floor; recommend keep or revert.
+- **When a hook blocks, fix the cause.** Never remove a hook or create `docs/.gate-off` silently; the gate-off file is an emergency the participant chooses and records in `DECISIONS.md` (`../hackerrank-orchestrate-kickoff/references/enforcement.md`).
 - **Explain so the participant can repeat it in the interview,** in plain words, no internal codes.
 
 ## Failure routing
@@ -106,4 +109,4 @@ The transcript scores how the participant directed the AI. Claude must make that
 
 ## References
 
-`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).
+`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `prompts.md` (10 paste-ready prompts) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).

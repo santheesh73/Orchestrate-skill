@@ -9,7 +9,10 @@ Checks, one PASS/FAIL line per skill and per rule:
   references    every `references/…`, `scripts/…`, `assets/…` path named in SKILL.md exists
                 (also `../<other-skill>/…` paths)
   links         every relative Markdown link [text](path) in any .md under the root resolves
-  stdlib        every script under skills/*/scripts imports only the standard library
+  stdlib        every script under skills/*/scripts and every hook under skills/*/assets/claude/hooks
+                imports only the standard library (sibling hook modules are allowed)
+  agents        every skills/*/assets/claude/agents/*.md has `name` and `description` (<= 1024
+                characters) and an explicit `tools` list with no write-capable tool
 
 Usage: validate_skills.py [ROOT]   (default: the repo root). Exit 1 on any FAIL.
 Standard library only.
@@ -74,9 +77,28 @@ def check_links(root: Path) -> list[tuple[str, str]]:
     return [("FAIL", f"broken links: {bad}")] if bad else [("PASS", "relative Markdown links resolve")]
 
 
+WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+
+def check_agents(root: Path) -> list[tuple[str, str]]:
+    res = []
+    for md in sorted(root.glob("skills/*/assets/claude/agents/*.md")):
+        fm = frontmatter(md.read_text(encoding="utf-8")) or {}
+        tools = {t.strip() for t in fm.get("tools", "").split(",") if t.strip()}
+        problems = [f"no {k}" for k in ("name", "description", "tools") if not fm.get(k)]
+        if len(fm.get("description", "")) > MAX_DESCRIPTION:
+            problems.append(f"description {len(fm['description'])} chars")
+        if tools & WRITE_TOOLS:
+            problems.append(f"write-capable tools {sorted(tools & WRITE_TOOLS)}")
+        res.append(("FAIL", f"agent {md.name}: {'; '.join(problems)}") if problems else ("PASS", f"agent {md.name}: read-only"))
+    return res
+
+
 def check_stdlib(root: Path) -> list[tuple[str, str]]:
     bad = []
-    for script in sorted(root.glob("skills/*/scripts/*.py")):
+    scripts = sorted(root.glob("skills/*/scripts/*.py")) + sorted(root.glob("skills/*/assets/claude/hooks/*.py"))
+    for script in scripts:
+        siblings = {p.stem for p in script.parent.glob("*.py")}
         tree = ast.parse(script.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             names = []
@@ -85,7 +107,7 @@ def check_stdlib(root: Path) -> list[tuple[str, str]]:
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 names = [node.module]
             bad += [f"{script.relative_to(root)}: {n}" for n in names
-                    if n.split(".")[0] not in sys.stdlib_module_names]
+                    if n.split(".")[0] not in sys.stdlib_module_names | siblings]
     return [("FAIL", f"non-stdlib imports: {bad}")] if bad else [("PASS", "scripts import only the standard library")]
 
 
@@ -97,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     results = [("PASS" if skills else "FAIL", f"{len(skills)} skills found")]
     for s in skills:
         results += check_skill(s)
-    results += check_links(root) + check_stdlib(root)
+    results += check_links(root) + check_stdlib(root) + check_agents(root)
     for status, msg in results:
         print(f"{status} {msg}")
     fails = sum(r[0] == "FAIL" for r in results)

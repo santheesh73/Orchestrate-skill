@@ -9,6 +9,8 @@ The interview is 30% of the final score and the first tie-break. Sub-weights: **
 
 ## Steps
 
+Prompt: `../hackerrank-orchestrate/references/prompts.md` §10.
+
 1. **Generate grounded questions.**
    ```
    python scripts/interview_drill.py <code dir> --constants docs/CONSTANTS.md \
@@ -18,7 +20,7 @@ The interview is 30% of the final score and the first tie-break. Sub-weights: **
 2. **Close provenance gaps.** Every constant it lists gets a row in `CONSTANTS.md` (SPEC/MEASURED/STANDARD/BOUND/JUDGEMENT). Do not upgrade a BOUND or JUDGEMENT to MEASURED to sound better.
 3. **Prepare the walkthrough** (`references/rehearsal.md` §Walkthrough): one real row, entry point → tools called → submit → rule fired → gate → written row, with real names and values. Two minutes, spoken.
 4. **Prepare plain-language cards** for each topic in `references/judge-topics.md`, using the pattern in `references/answer-patterns.md`: direct answer → one concrete detail (file, number, row) → tradeoff → limitation. No internal codes out loud.
-5. **Mock interview** (`references/rehearsal.md`): Claude asks one question at a time, waits, checks the answer against the code and runs, then follows up on the gap. At least one full 30-minute mock. Record each question and the weakest answer in `docs/interview-notes.md`.
+5. **Mock interview** (`references/rehearsal.md`): delegate to the read-only `judge` agent, which cannot read your notes and marks each answer verified/unsupported/wrong with file:line; its verdicts are proposals you decide on. Without the agent, Claude asks one question at a time, waits, checks the answer against the code and runs, then follows up on the gap. At least one full 30-minute mock. Record each question and the weakest answer in `docs/interview-notes.md`.
 6. **Rewrite the weakest answer** and re-ask it.
 
 ## Honesty rules (kept from the practice skill; they protect the 15% honesty line and everything else)

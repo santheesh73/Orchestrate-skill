@@ -10,6 +10,8 @@ Precedence: this edition's starter files win over this skill.
 
 ## The loop (detail: `references/change-record.md`)
 
+Prompts: `../hackerrank-orchestrate/references/prompts.md` §05 (noise floor + baseline), §06 (one change), §07 (attack), §08 (justifications).
+
 0. **Freeze the baseline.** Copy `output.csv` → `runs/baseline_<HHMM>.csv`. Score it:
    `score_sample.py output.csv <labels> --id-col <id> --field <f> --wrong-out runs/wrong.csv`
 1. **Measure the noise floor once (first thing at hour 8).** Re-run ~30 sample rows cold (cache off) at least twice:
@@ -25,10 +27,10 @@ Precedence: this edition's starter files win over this skill.
 ## Also in this phase
 
 - **Justifications** (hours 14–18): `references/justification.md`. Evidence ids, uncertainty, escalation reasons, never contradicting the label. `preflight.py` flags blank/generic/duplicated text.
-- **Edge cases & adversarial rows**: `references/edge-cases.md`. Generate with `adversarial_rows.py` into a separate file; check no crash, valid row per id, no injected value obeyed.
+- **Edge cases & adversarial rows**: `references/edge-cases.md`. Generate with `adversarial_rows.py` into a separate file; check no crash, valid row per id, no injected value obeyed. Then delegate to the read-only `adversary` agent (installed by kickoff into `.claude/agents/`) for paths from untrusted text to a scored value; its findings are proposals the participant decides on.
 - **Ablation**: switch off one component (e.g. the gate's citation check) and show its effect disappears. One good ablation is enough to discuss.
 - **Overfitting guard**: `references/overfitting.md`. `coupling_scan.py --data dataset/*.csv --code <code> --spec problem_statement.md AGENTS.md`. A hit on schema vocabulary (system ids, category names used by every row) is not overfitting: put it in `docs/coupling_allowlist.txt` with a `#` comment giving its provenance, and pass `--allowlist`. Never allowlist a row id, a name or an amount.
-- **Code shape**: `code_shape.py <shipped paths> --exclude 'analysis/*'` — ≤4.5k lines, no function >60 lines, no TODOs, abs paths or secrets.
+- **Code shape**: `code_shape.py <shipped paths> --exclude 'analysis/*'` — ≤4.5k lines, no function >60 lines, no TODOs, abs paths or secrets. On failures, delegate to the read-only `simplifier` agent for a ranked cut list; the participant decides what to cut.
 - **Determinism**: replay twice from cache → `rerun_diff.py` 0 changed rows.
 
 ## Scripts

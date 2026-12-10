@@ -39,3 +39,16 @@ def test_missing_frontmatter(tmp_path):
     (skill / "SKILL.md").write_text("# no frontmatter\n")
     r = validate(tmp_path)
     assert r.returncode == 1 and "missing YAML frontmatter" in r.stdout
+
+
+def test_agent_checks(tmp_path):
+    agents = tmp_path / "skills" / "x-skill" / "assets" / "claude" / "agents"
+    agents.mkdir(parents=True)
+    (tmp_path / "skills" / "x-skill" / "SKILL.md").write_text("---\nname: x-skill\ndescription: d\n---\nbody\n")
+    (agents / "ok.md").write_text("---\nname: ok\ndescription: reads\ntools: Read, Grep, Glob, Bash\n---\nbody\n")
+    (agents / "writer.md").write_text("---\nname: writer\ndescription: edits\ntools: Read, Edit\n---\nbody\n")
+    (agents / "notools.md").write_text("---\nname: notools\ndescription: inherits everything\n---\nbody\n")
+    r = validate(tmp_path)
+    assert "PASS agent ok.md: read-only" in r.stdout
+    assert "FAIL agent writer.md: write-capable tools ['Edit']" in r.stdout
+    assert "FAIL agent notools.md: no tools" in r.stdout and r.returncode == 1
