@@ -14,7 +14,7 @@ tools/ (2–4 read-only)  ->  agent/loop.py::run_agent(row) -> Observation   (mo
                                      |  final answer = submit_<x> tool, strict schema
 decide/engine.py (pure rule table, each rule declares `reads`)  ->  decide/gate.py (diff, repair or reject; safety here)
                                      |
-io/writer.py (exact columns, validate whole file, atomic rename)
+writer/csv_writer.py (exact columns, validate whole file, atomic rename)
 ```
 
 This is the default because it scores on every code sub-line and gives the interview a clear answer to "where is the model called and what may it decide?". Only move away from it on a measured reason the participant states.
@@ -44,7 +44,7 @@ One tool, the loop, `submit_*`, a two-rule engine, the gate, the writer. Run 3 s
 ## Code-shape targets (enforced by `code_shape.py` in test-fix)
 
 - Shipped code ~2.5–4.5k lines; **no function over 60 lines**.
-- Small named modules: `agent/`, `tools/`, `decide/` (pure, no I/O, no model), `io/`. No `utils.py` dumping ground.
+- Small named modules: `agent/`, `tools/`, `decide/` (pure, no I/O, no model), `writer/` (never `io/`, which shadows the stdlib module). No `utils.py` dumping ground.
 - Entry point → loop → decision → writer findable in under 2 minutes; name them on the README's first screen.
 - Analysis/profiling scripts live outside the shipped path.
 - Key evaluation numbers written as Markdown prose (README or `evaluation/report.md`).

@@ -4,6 +4,15 @@
 
 A rebuild for the December 2026 edition. The rebuild audit is in `docs/AUDIT.md`.
 
+### Fixed in the October full-build rehearsal
+A thin slice, a 518-row full run, one change record (E1), the test-fix gates and a clean-room package were run against the public October starter with an offline scripted adapter (no API key). Fixes:
+- `score_sample.py --json-field`: JSON-in-cell columns (October `steps_json`) were scored as text, so key order alone counted as wrong. Now canonicalized; tested with a negative control.
+- Build skill named the writer package `io/`, which shadows the standard library `io` module. Now `writer/`.
+- `package_submission.py` rejected empty `__init__.py` files as "empty source". Marker files (`__init__.py`, `py.typed`, `.gitkeep`) are allowed; other empty files still fail. Tested both ways.
+- Test-fix skill: a noise floor of 0 from a cached or offline adapter proves code determinism, not model stability; the skill now says to re-measure with live calls.
+- Test-fix skill: how to handle `coupling_scan.py` hits on schema vocabulary (system ids): allowlist with provenance, never row ids, names or amounts.
+- Confirmed working without change: `check_log.py` caught a per-turn entry missing `tool=`/`model=` and its User Prompt block; `adversarial_rows.py` + the engine kept injected rows from changing status; the clean-room check reproduced output.csv byte-for-byte.
+
 ### Changed
 - One master skill (`hackerrank-orchestrate`) plus six phase skills: kickoff, build, test-fix, interview, selfscore, package. Each `SKILL.md` is ≤200 lines and ends with an exit gate naming the script that proves each check.
 - Default architecture is now read-only tools → a model-driven tool loop → a strict `submit_*` answer → a deterministic rule engine → a gate. The old advice to use a loop "only when the task benefits" is removed.

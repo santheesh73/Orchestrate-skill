@@ -38,6 +38,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+EMPTY_OK = {'__init__.py', 'py.typed', '.gitkeep'}  # marker files are legitimately empty
 MAX_FILE = 32 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
 MAX_FIELD = 1024 * 1024
@@ -209,7 +210,7 @@ def snapshot(repo, sources):
             raise Invalid('file exceeds size limit: ' + name)
         with path.open('rb') as stream:
             data = stream.read(MAX_FILE + 1)
-        if not data:
+        if not data and Path(name).name not in EMPTY_OK:
             raise Violation('required source is empty: ' + name)
         total += len(data)
         if len(data) > MAX_FILE or total > MAX_TOTAL:

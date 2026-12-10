@@ -93,3 +93,20 @@ def test_package_clean_room_rejects_check_only(starter, tmp_path):
     r = run("package_submission", "--repo", p, "--contract", p / "contract.json", "--out", "s",
             "--check-only", "--clean-room", "python main.py")
     assert r.returncode == 2
+
+
+def test_package_allows_empty_init_but_not_empty_source(starter, tmp_path):
+    repo = make_project(tmp_path, starter)
+    contract = repo / "contract.json"
+    (repo / "pkg").mkdir()
+    (repo / "pkg/__init__.py").write_text("", encoding="utf-8")
+    data = json.loads(contract.read_text(encoding="utf-8"))
+    data["code_files"].append("pkg/__init__.py")
+    contract.write_text(json.dumps(data), encoding="utf-8")
+    ok = run("package_submission", "--repo", repo, "--contract", contract, "--out", "b1", "--check-only")
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    (repo / "pkg/empty.py").write_text("", encoding="utf-8")
+    data["code_files"].append("pkg/empty.py")
+    contract.write_text(json.dumps(data), encoding="utf-8")
+    bad = run("package_submission", "--repo", repo, "--contract", contract, "--out", "b2", "--check-only")
+    assert bad.returncode != 0 and "empty" in (bad.stdout + bad.stderr)

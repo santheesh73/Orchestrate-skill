@@ -64,7 +64,9 @@ for row in rows:
 - `--from-cache` replays every model response with zero API cost; decision logic re-runs offline. Determinism claim: "deterministic given the cache".
 - Budget stop: once spent, remaining rows get fallback rows and the run exits non-zero with a message.
 
-### 7. Writer — `io/writer.py`
+### 7. Writer — `writer/csv_writer.py`
+
+Name the package `writer/`, not `io/`: a local `io` package shadows the standard library `io` module and breaks `csv` and `json` imports in confusing ways.
 
 stdlib `csv`, exact columns/order from the contract, one row per input id, validate the whole file (header, ids, enums, blanks), write to `output.csv.tmp`, then `os.replace` (atomic). A failed validation leaves the previous file untouched.
 

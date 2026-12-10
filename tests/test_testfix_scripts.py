@@ -218,3 +218,14 @@ def test_preflight_bad_json_cell(tmp_path):
     c.write_text('```json contract\n{"columns": ["id", "steps"], "id_column": "id", "json_columns": {"steps": "array"}}\n```\n')
     r = run("preflight", out, "--contract", c)
     assert r.returncode == 1 and "2 cells not a JSON array" in r.stdout
+
+
+def test_score_sample_json_field_ignores_key_order(tmp_path):
+    labels = tmp_path / "labels.csv"
+    out = tmp_path / "out.csv"
+    labels.write_text('id,plan\n1,"[{""a"":1,""b"":2}]"\n', encoding="utf-8")
+    out.write_text('id,plan\n1,"[{""b"": 2, ""a"": 1}]"\n', encoding="utf-8")
+    plain = run("score_sample", out, labels, "--id-col", "id", "--field", "plan")
+    assert "accuracy 0/1" in plain.stdout  # negative control: text compare sees a mismatch
+    canon = run("score_sample", out, labels, "--id-col", "id", "--field", "plan", "--json-field", "plan")
+    assert "accuracy 1/1" in canon.stdout, canon.stdout

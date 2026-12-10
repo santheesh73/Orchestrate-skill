@@ -13,7 +13,7 @@ Precedence: this edition's starter files win over this skill.
 0. **Freeze the baseline.** Copy `output.csv` → `runs/baseline_<HHMM>.csv`. Score it:
    `score_sample.py output.csv <labels> --id-col <id> --field <f> --wrong-out runs/wrong.csv`
 1. **Measure the noise floor once (first thing at hour 8).** Re-run ~30 sample rows cold (cache off) at least twice:
-   `noise_floor.py runs/cold1.csv runs/cold2.csv --id-col <id> --field <f>`. A change that moves fewer rows than this is not evidence.
+   `noise_floor.py runs/cold1.csv runs/cold2.csv --id-col <id> --field <f>`. A change that moves fewer rows than this is not evidence. A floor of 0 from an offline or temperature-0 cached adapter proves only the code is deterministic, not the model: re-measure with live calls before trusting a small gain.
 2. **Find the systematic bug first.** Group `wrong.csv` by confusion pair. Split **Class A** (our code/rules: fix and re-grade from cache for free) from **Class B** (model misperception: prompt/tool change, paid re-run). One cause behind five rows beats five patches.
 3. **Compute the ceiling:** how many rows this gap could fix. If the ceiling is under the noise floor, skip it.
 4. **Write the change record** in `docs/experiments.md`: CHANGE / CLAIM / METRIC / BASELINE / RESULT / BLAST RADIUS / COUNTERFACTUAL / VERDICT.
@@ -27,7 +27,7 @@ Precedence: this edition's starter files win over this skill.
 - **Justifications** (hours 14–18): `references/justification.md`. Evidence ids, uncertainty, escalation reasons, never contradicting the label. `preflight.py` flags blank/generic/duplicated text.
 - **Edge cases & adversarial rows**: `references/edge-cases.md`. Generate with `adversarial_rows.py` into a separate file; check no crash, valid row per id, no injected value obeyed.
 - **Ablation**: switch off one component (e.g. the gate's citation check) and show its effect disappears. One good ablation is enough to discuss.
-- **Overfitting guard**: `references/overfitting.md`. `coupling_scan.py --data dataset/*.csv --code <code> --spec problem_statement.md AGENTS.md`.
+- **Overfitting guard**: `references/overfitting.md`. `coupling_scan.py --data dataset/*.csv --code <code> --spec problem_statement.md AGENTS.md`. A hit on schema vocabulary (system ids, category names used by every row) is not overfitting: put it in `docs/coupling_allowlist.txt` with a `#` comment giving its provenance, and pass `--allowlist`. Never allowlist a row id, a name or an amount.
 - **Code shape**: `code_shape.py <shipped paths> --exclude 'analysis/*'` — ≤4.5k lines, no function >60 lines, no TODOs, abs paths or secrets.
 - **Determinism**: replay twice from cache → `rerun_diff.py` 0 changed rows.
 
@@ -36,7 +36,7 @@ Precedence: this edition's starter files win over this skill.
 | Script | Use |
 |---|---|
 | `preflight.py` | CSV vs `docs/CONTRACT.md`: columns/order, ids, enums, blanks, justification quality, encoding |
-| `score_sample.py` | accuracy per field + confusions on sample labels; `--wrong-out` |
+| `score_sample.py` (`--json-field <col>` compares JSON-in-cell columns after canonicalizing key order) | accuracy per field + confusions on sample labels; `--wrong-out` |
 | `rerun_diff.py` | row diff, blast radius, FIXED/BROKE/CHURN, keep rule |
 | `noise_floor.py` | label flips across repeated cold runs |
 | `coupling_scan.py` | sample literals (ids, names, amounts) hardcoded in code |
