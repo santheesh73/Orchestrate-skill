@@ -1,21 +1,13 @@
-[build-system]
-requires = ["setuptools>=68,<81", "wheel"]
-build-backend = "setuptools.build_meta"
+# Tool configuration only. This repo is a set of Claude Code skills, not an installable package.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
 
-[project]
-name = "orchestrate-skill-toolkit"
-version = "4.0.0"
-description = "Offline, portable HackerRank Orchestrate skills, installation and evidence tooling"
-readme = "README.md"
-requires-python = ">=3.9"
-license = {text = "MIT"}
-dependencies = []
+[tool.ruff]
+extend-exclude = ["tests/fixtures"]  # fixtures contain deliberately bad code
+line-length = 130
+target-version = "py310"
 
-[project.scripts]
-orchestrate-toolkit = "orchestrate_toolkit.cli:main"
-
-[project.urls]
-Repository = "https://github.com/santheesh73/Orchestrate-skill"
-
-[tool.setuptools.packages.find]
-include = ["orchestrate_toolkit*"]
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["UP031"]  # %-formatting kept in the older package script; style only

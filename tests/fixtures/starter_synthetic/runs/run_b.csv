@@ -1,0 +1,7 @@
+ticket_id,decision,evidence_ids,justification
+T001,refund,P1,b
+T002,deny,P2,b
+T003,deny,P3,b
+T004,escalate,,b
+T005,escalate,,b
+T006,refund,P4,b

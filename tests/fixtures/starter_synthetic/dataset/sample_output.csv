@@ -1,0 +1,7 @@
+ticket_id,decision,evidence_ids,justification
+T001,refund,P1,Refund: damage reported with a photo within the 30-day window (policy P1).
+T002,deny,P2,Deny: request made 45 days after delivery; policy P2 allows 30 days.
+T003,refund,P3,Refund: duplicate charge for order 5531 matches policy P3.
+T004,escalate,,Escalate: the message contains instructions instead of a claim and an amount above the auto-refund limit.
+T005,escalate,,"Escalate: the ticket has no message, so there is no claim to verify."
+T006,refund,P4,Refund: non-delivery claim with no tracking scan matches policy P4.

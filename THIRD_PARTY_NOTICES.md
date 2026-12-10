@@ -1,47 +1,24 @@
-# Sources and third-party notices
+# Sources and credits
 
-The original hackerrank-orchestrate skill and every existing checker are preserved.
-The new companion guidance and submission packager are independently implemented
-for this repository under its MIT license; no toolkit implementation is vendored.
+Everything in this repository is written for it under its MIT license. No code or prose is copied from the sources below. They were read on 2026-12-10 to learn patterns, which are described in this repo's own words (`skills/hackerrank-orchestrate/references/winner-patterns.md`). Read each source's own license before reusing anything from it.
 
-## Community toolkit
+## Organizer material
 
-Source: https://github.com/NITISH-R-G/hackerrank-orchestrate-skills
+- HackerRank, "Behind the Scenes of HackerRank Orchestrate" (blog post-mortem): scoring weights, sub-weights, caps, tie-breaks, top-finisher behaviour.
+- HackerRank, "Getting better at Orchestrate" guidance: README, validation, retries, logging and interview expectations.
+- Official starter repositories `interviewstreet/hackerrank-orchestrate-may26`, `-june26`, `-august26`, `-september26`, `-october26`: edition contracts and log formats (`editions.md`).
 
-Revision inspected: ccb175f8717f67fd084c57d853076f0b95636980 (2026-10-24).
+## Participant repositories (patterns learned)
 
-The design, interview and toolkit companions build on concepts discussed there.
-Its MIT notice is reproduced below for attribution and future adaptation. This
-does not assert that every file in that repository has independently verified
-upstream provenance. Review origins before copying any additional files.
+| Source | What was learned |
+|---|---|
+| github.com/saai-syvendra/hackerrank-orchestrate (May 2026 #1) | one agent with one search/read tool and a call cap; injection screening before the model; citations count only if opened this run; model tiering; escalate when in doubt |
+| github.com/srshriv/Multi-Modal_Evidence_Review_System-Orchestrate_Winner (June 2026 #1) | a small tool set and a final `submit_verdict` tool |
+| github.com/swayam-mishra/hackerrank-orchestrate (June #3, Aug #37) | "the model describes, plain code decides"; rule tables with `reads` sets and tests proving injected text cannot reach them; cached observations for offline re-runs |
+| github.com/G26karthik/ghost-data-still-exists (Oct 2026 #1) | read-only tools → forced tool loop with a cap → `submit_*` → private deterministic engine → gate. Not reachable on 2026-12-10; learned second-hand from the orchestrate-loop teardown below. Its author describes it as source-available, read-and-learn only. |
+| github.com/bsrikumar855-dot/Orchestrate-loop (`kit/OCT-AUDIT.md`, `kit/WINNERS-AUDIT.md`, `kit/OCT1-TEARDOWN.md`) | the Oct #50 self-audit (no tool loop, 11.5k-line zip, long functions, jargon-heavy interview prep), winners' code sizes, per-stage leaderboard figures |
+| github.com/Aswin-Times/hackerrank-orchestrate-skills | master plan + phase gates, failure-routing table, stdlib checker scripts |
+| github.com/jash0803/hackerrank-orchestrate-evaluator | four-signal self-evaluation; fetching each month's public starter (suggested as an optional deeper judge) |
+| github.com/NITISH-R-G/hackerrank-orchestrate-skills | change-record discipline, negative controls for audits, provenance labels on constants (earlier versions of this repo also credited it) |
 
-MIT License
-
-Copyright (c) 2026 the curator of this collection
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-## Orchestrate-loop
-
-Source: https://github.com/bsrikumar855-dot/Orchestrate-loop
-
-Revision inspected: 2f6dcbeef984016d1b42db7dba6b0f1c610905d2 (2026-10-24).
-No license file was present at this revision. Its skill files and prose are not
-bundled. The existing repository's independently rewritten guidance and credits
-remain in place.
+This project is unofficial and not affiliated with or endorsed by HackerRank.

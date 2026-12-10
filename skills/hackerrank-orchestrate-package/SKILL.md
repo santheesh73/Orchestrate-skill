@@ -1,29 +1,43 @@
 ---
 name: hackerrank-orchestrate-package
-description: Build a contract-driven HackerRank Orchestrate submission bundle with exact CSV coverage, explicit archive members, required-file checks and SHA-256 provenance. Use when final output is ready for packaging or submission-readiness checks. Do not use for packaging this skill itself, uploading a submission or general zip creation.
+description: Hours 20–22 of HackerRank Orchestrate. Build the submission bundle (code.zip, output.csv, log.txt and any edition-required files) from an explicit file list with a SHA-256 manifest, scan for secrets and absolute paths, and prove reproducibility with a clean-room check that unzips into an empty folder, follows only the README, replays from cache and byte-compares output.csv. Use when the final output is ready, when the user says "package my submission", "make code.zip" or "check my submission before upload". Do not use for packaging this skill, for uploading (the participant uploads), or for generic zip creation.
 ---
 
-# Package a competition submission
+# Package (hours 20–22)
 
-Keep the current challenge statement authoritative. Read it and starter instructions, then fill `assets/submission-contract.json`; the example is synthetic, not an edition specification. Read `references/contract.md` for configuration and limitations.
+Precedence: this edition's submission instructions (README, AGENTS.md, live page) define what is submitted. The example contract here is synthetic.
 
-## Workflow
+## Steps
 
-Inputs: project, explicit contract and final artifacts. Outputs: a new bundle and manifest, or validation findings. On failure preserve inputs and prior bundles, fix the producer/configuration and retry after the failing check is resolved.
+1. **Freeze.** No new features from here (hours 22–24 are buffer). Final run done; `output.csv` passes `preflight.py --contract docs/CONTRACT.md`.
+2. **Write the contract.** Copy `assets/submission-contract.example.json` to the challenge repo (e.g. `docs/submission-contract.json`) and fill it from this edition's rules: input, output, id column, exact columns, enums, explicit `code_files` (no globs; no dataset unless required; include the cache if the README replays from it), `required_code_files` (e.g. `evaluation/usage_report.md`), `artifacts`. Field reference: `references/contract.md`.
+3. **Check without writing:**
+   `python scripts/package_submission.py --repo . --contract docs/submission-contract.json --out submission_v1 --check-only`
+4. **Build with the clean-room check:**
+   `python scripts/package_submission.py --repo . --contract docs/submission-contract.json --out submission_v1 --clean-room "python main.py --from-cache" --clean-room-data dataset --clean-room-data cache`
+   The command must be the README's own run command. The output folder must not exist; nothing is ever overwritten.
+5. **Walk `references/release-checklist.md`** item by item, marking each PASS / FAIL / UNKNOWN with evidence.
+6. **Hand over.** Report the bundle path, the manifest and remaining manual checks. The participant uploads.
 
-1. Confirm the final output came from the intended code/run. Complete existing preflight, selfcheck and human review. Record unresolved quality checks honestly.
-2. Create the explicit contract from the current challenge. List the files to include in code.zip, required archive files, copied artifacts, CSV fields/enums and row-order requirement.
-3. Run `scripts/package_submission.py --repo PROJECT --contract CONTRACT --out NEW_DIRECTORY --check-only` to validate inputs without writing.
-4. Build with the same command without `--check-only`. The output directory must not exist. The script stages a new directory and records member hashes before publishing it.
-5. Extract into a fresh location and follow only the README. Verify regenerated output matches the submitted artifact; review cross-column rules, evidence grounding, costs and authenticity separately.
+## Guarantees kept from the previous version
+
+Explicit file list only · no recursive catch-all · no dataset in code.zip unless listed · forbidden paths (`.git`, `.env*`, keys, caches, `.claude`) refused · symlinks and paths outside the repo refused · CSV checked for exact columns, unique ids, full input coverage, enums, blanks · `--check-only` writes nothing · staging + atomic rename · never overwrites · SHA-256 manifest of contract, sources, members and bundle · fixed zip metadata (same input → same zip).
+
+New: secret and absolute-path scans on every shipped text file; the opt-in clean-room replay (the only time participant code runs).
 
 ## Hard rules
 
-1. **Never repair CSV values by hand.** Fix the producer and regenerate the artifact.
-2. **Require explicit packaging scope.** No inferred edition schema, recursive catch-all archive or automatic dataset inclusion.
-3. **Preserve inputs and earlier packages.** Output collisions, symlinks, missing files and empty data fail before publication.
-4. **State the verification boundary.** The script checks configured shape and files; it cannot establish hidden-label accuracy, correct contract transcription or full submission readiness.
+1. Never repair CSV values by hand; fix the producer and regenerate.
+2. The script prints `PACKAGE BUILT`, never a readiness verdict. Unverified items stay UNKNOWN.
+3. Uploading is the participant's action. No publishing, pushing or deploying from this skill.
+4. Keep the banked submission until the new bundle is verified.
 
-## Completion evidence
+## Exit gate
 
-Return the new directory, manifest and remaining human checks. The script prints PACKAGE BUILT, not an official readiness verdict. Uploading is a separate user-authorized action.
+| Check | Proof |
+|---|---|
+| Contract checks pass | `--check-only` → `CHECKED` line, exit 0 |
+| Clean room reproduces output.csv byte-for-byte | `PASS clean-room` line |
+| No secrets / absolute paths | `PASS scans` line |
+| log.txt valid for this edition | `check_log.py --contract docs/CONTRACT.md` → 0 FAIL |
+| Release checklist walked | every item PASS, or FAIL fixed, or UNKNOWN stated to the participant |

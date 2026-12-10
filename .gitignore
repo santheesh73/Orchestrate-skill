@@ -3,8 +3,5 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-.orchestrate/
-examples/offline/evaluation/
-comparison-ci.json
-behavior-runs/
-examples/hackathon-practice/output.csv
+.pytest_cache/
+.ruff_cache/

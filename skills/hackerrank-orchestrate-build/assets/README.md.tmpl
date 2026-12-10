@@ -1,0 +1,23 @@
+# <Project name> — <one-line description>
+
+**Run it (fresh venv, 3 commands):**
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python main.py --input dataset/<eval>.csv --out output.csv          # add --from-cache to replay with 0 API calls
+```
+
+**Where things are:** entry `main.py` → loop `agent/loop.py::run_agent` → decision `decide/engine.py` + `decide/gate.py` → writer `writer/csv_writer.py`.
+
+**Environment variables** (see `.env.example`): `LLM_PROVIDER`, `LLM_MODEL`, `<PROVIDER>_API_KEY`, `MAX_COST_USD`.
+**Inputs:** `dataset/<eval>.csv` (+ `<other files>`). **Output:** `output.csv` (<columns>).
+
+## How it works
+The model investigates each row with read-only tools and submits typed observations through `submit_<x>`; a deterministic rule engine computes the answer; a gate compares the two and enforces safety. Example: <one real row traced in 3 lines>.
+
+## Evaluation (MEASURED)
+On the <N> sample rows: <field> accuracy <x/N>; noise floor <k/30> rows across 2 cold runs; adversarial file: <result>. Full numbers: `evaluation/report.md`.
+
+## Limitations
+- <honest limit 1, with the rows it affects>
+- Deterministic given the cache in `cache/`; fresh model calls vary.

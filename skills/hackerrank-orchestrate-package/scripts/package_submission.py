@@ -3,7 +3,21 @@
 
 Failure it prevents: a false readiness verdict on empty data or missing required
 files, and accidentally archiving a working tree or overwriting an earlier bundle.
-Only standard-library Python 3.9+ is used. Target code is never executed.
+
+Guarantees: explicit file list only (no recursive catch-all, no dataset in
+code.zip), SHA-256 manifest, --check-only writes nothing, the output directory
+must not exist (nothing is ever overwritten), staging + atomic rename, and scans
+for likely secrets and hardcoded absolute paths in every shipped text file.
+
+Clean-room check (opt-in, the ONLY time participant code runs): with
+--clean-room "python main.py --from-cache" the staged code.zip is unzipped into
+an empty temp dir, files named by --clean-room-data are copied in from the repo
+(e.g. dataset/, the cache), the command runs there with a timeout, and the
+regenerated output CSV is byte-compared with the one being submitted. A mismatch
+fails the build and nothing is published.
+
+Standard-library Python 3.10+. Prints PASS/FAIL lines and PACKAGE BUILT, never a
+readiness verdict. Uploading is the participant's action.
 Exit 0: checks/build succeeded; 1: contract violation; 2: bad config/path/I/O;
 3: UNKNOWN because there are no data rows. No published output on failure.
 """
@@ -15,21 +29,27 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+EMPTY_OK = {'__init__.py', 'py.typed', '.gitkeep'}  # marker files are legitimately empty
 MAX_FILE = 32 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
 MAX_FIELD = 1024 * 1024
 FORBIDDEN_DIRS = {'.git', '.venv', 'venv', '__pycache__', '.pytest_cache',
                   'node_modules', '.claude', '.agents', '.codex', '.aws', '.ssh', '.azure'}
 SECRET_RE = re.compile(
-    r'sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|'
-    r'(?i:(?:api[_-]?key|secret|token)\s*=\s*[\'"][^\'"\r\n]{12,}[\'"])')
+    r'sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{30,}|'
+    r'-----BEGIN [A-Z ]*PRIVATE KEY-----|'
+    r'(?i:(?:api[_-]?key|secret|token|password)\s*[=:]\s*[\'"][^\'"\r\n]{12,}[\'"])')
+ABS_PATH_RE = re.compile(r'''['"](?:/home/|/Users/|/root/|[A-Za-z]:\\\\)[^'"\r\n]*['"]''')
+CLEAN_ROOM_TIMEOUT = 1800  # BOUND: seconds; a cached replay should take minutes, not hours
 REQUIRED = {'input', 'output', 'id_column', 'columns', 'require_order',
             'code_files', 'required_code_files', 'artifacts'}
 OPTIONAL = {'enums', 'allow_blank', 'hashes'}
@@ -190,7 +210,7 @@ def snapshot(repo, sources):
             raise Invalid('file exceeds size limit: ' + name)
         with path.open('rb') as stream:
             data = stream.read(MAX_FILE + 1)
-        if not data:
+        if not data and Path(name).name not in EMPTY_OK:
             raise Violation('required source is empty: ' + name)
         total += len(data)
         if len(data) > MAX_FILE or total > MAX_TOTAL:
@@ -213,7 +233,7 @@ def read_csv(data, label):
         for row in reader:
             if len(row) != len(header):
                 raise Violation(label + ' has a ragged record')
-            rows.append(dict(zip(header, row)))
+            rows.append(dict(zip(header, row, strict=True)))
         return header, rows
     finally:
         csv.field_size_limit(previous)
@@ -269,7 +289,52 @@ def destination(repo, requested, sources, contract):
     return out
 
 
-def build(repo, contract, requested, check_only=False):
+def clean_room(repo, archive, config, command, data_paths, timeout=CLEAN_ROOM_TIMEOUT):
+    """Unzip code.zip into an empty dir, add declared data, run the README command, byte-compare output."""
+    expected = (repo / config['output']).read_bytes()
+    with tempfile.TemporaryDirectory(prefix='clean-room-') as tmp:
+        root = Path(tmp)
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(root)
+        for rel in data_paths:
+            src = safe_source(repo, rel) if (repo / rel).is_file() else repo / path_name(rel)
+            if src.is_dir():
+                shutil.copytree(src, root / rel, dirs_exist_ok=True)
+            else:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, root / rel)
+        produced = root / config['output']
+        if produced.exists():
+            produced.unlink()  # the run must regenerate it, not inherit it
+        env = {k: v for k, v in os.environ.items() if not re.search(r'(?i)key|token|secret', k)}
+        try:
+            proc = subprocess.run(shlex.split(command), cwd=root, env=env, capture_output=True,
+                                  text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise Violation('clean-room command timed out after %ds' % timeout) from None
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout)[-800:]
+            raise Violation('clean-room command exited %d:\n%s' % (proc.returncode, tail))
+        if not produced.is_file():
+            raise Violation('clean-room run did not write ' + config['output'])
+        if produced.read_bytes() != expected:
+            raise Violation('clean-room output differs from submitted %s (sha %s vs %s)'
+                            % (config['output'], sha(produced.read_bytes())[:12], sha(expected)[:12]))
+    print('PASS clean-room: fresh unzip + "%s" reproduced %s byte-for-byte' % (command, config['output']))
+
+
+def write_zip(archive, config, data):
+    """Write code.zip from the explicit file list with fixed metadata (identical input -> identical zip)."""
+    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as bundle:
+        for name in sorted(config['code_files']):
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = (stat.S_IFREG | 0o644) << 16
+            bundle.writestr(entry, data[name])
+
+
+def build(repo, contract, requested, check_only=False, clean_cmd=None, clean_data=()):
     config, contract_data, sources = load_contract(contract)
     out = destination(repo, requested,
                       [repo / name for name in sources], contract.resolve())
@@ -290,6 +355,9 @@ def build(repo, contract, requested, check_only=False):
             continue
         if SECRET_RE.search(text):
             raise Violation('possible secret in selected file: ' + name)
+        if name in config['code_files'] and ABS_PATH_RE.search(text):
+            raise Violation('hardcoded absolute path in shipped file: ' + name)
+    print('PASS scans: no likely secrets or absolute paths in %d shipped files' % len(shipped))
     print('CHECKED: exact CSV contract, %d data rows, required files and archive scope' % rows)
     if check_only:
         print('CHECK ONLY: no files written; quality and provenance review remain manual')
@@ -297,14 +365,11 @@ def build(repo, contract, requested, check_only=False):
     staging = Path(tempfile.mkdtemp(prefix='.submission-', dir=str(out.parent)))
     try:
         archive = staging / 'code.zip'
-        with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as bundle:
-            for name in sorted(config['code_files']):
-                # Fixed metadata makes identical snapshots produce identical archives.
-                entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-                entry.create_system = 3
-                entry.compress_type = zipfile.ZIP_DEFLATED
-                entry.external_attr = (stat.S_IFREG | 0o644) << 16
-                bundle.writestr(entry, data[name])
+        write_zip(archive, config, data)
+        if clean_cmd:
+            clean_room(repo, archive, config, clean_cmd, clean_data)
+        else:
+            print('UNKNOWN clean-room: not run (pass --clean-room CMD); reproducibility unverified')
         for dest, source in config['artifacts'].items():
             target = staging / dest
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -330,17 +395,23 @@ def build(repo, contract, requested, check_only=False):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--repo', required=True, type=Path)
     parser.add_argument('--contract', required=True, type=Path)
     parser.add_argument('--out', required=True)
-    parser.add_argument('--check-only', action='store_true')
+    parser.add_argument('--check-only', action='store_true', help='validate only; write nothing')
+    parser.add_argument('--clean-room', metavar='CMD',
+                        help='README run command to replay in a fresh unzip, e.g. "python main.py --from-cache"')
+    parser.add_argument('--clean-room-data', action='append', default=[], metavar='PATH',
+                        help='repo-relative file/dir copied into the clean room (dataset, cache); repeatable')
     args = parser.parse_args(argv)
+    if args.clean_room and args.check_only:
+        parser.error('--clean-room needs a build; drop --check-only')
     try:
         repo = args.repo.resolve(strict=True)
         if not repo.is_dir():
             raise Invalid('repo must be a directory')
-        build(repo, args.contract, args.out, args.check_only)
+        build(repo, args.contract, args.out, args.check_only, args.clean_room, args.clean_room_data)
         return 0
     except Unknown as exc:
         print('UNKNOWN: ' + str(exc), file=sys.stderr)
