@@ -87,3 +87,14 @@ def test_profile_data_column_shift_fails(tmp_path, starter):
     e.write_text("ticket_id,customer,message\nE1,a,b\n")
     r = run("profile_data", "--sample", starter / "dataset/sample_tickets.csv", "--eval", e, "--id-col", "ticket_id")
     assert r.returncode == 1 and "columns in only one file" in r.stdout
+
+
+def test_profile_data_unseen_allowed_and_labels_only(starter):
+    r = run("profile_data", "--labels", starter / "dataset/sample_output.csv", "--id-col", "ticket_id",
+            "--label-col", "decision", "--allowed", "decision=refund|deny|escalate|partial")
+    assert r.returncode == 0 and "absent from samples: ['partial']" in r.stdout
+
+
+def test_profile_data_hint_cap(starter):
+    r = run("profile_data", "--starter", starter, "--max-hints", "1")
+    assert r.stdout.count("HINT ") == 2 and "more lines not shown" in r.stdout

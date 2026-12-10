@@ -2,6 +2,8 @@
 
 Correct actions with weak or contradictory justifications were capped around 70 for that row (organizer post-mortem). On a 30-point signal that is real money.
 
+No justification column? Then the evidence lives in fields such as `evidence_id` or a cited-source column. The same rules apply to those ids: opened this run, specific to the row, consistent with the decision.
+
 ## Rules
 
 1. **Cite real evidence ids** that the agent opened this run (record ids, doc ids, image ids, message ids).

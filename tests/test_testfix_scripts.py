@@ -192,3 +192,29 @@ def test_adversarial_rows_refuses_input_and_bad_column(starter, tmp_path):
     assert r.returncode == 1 and "refusing" in r.stdout
     r = run("adversarial_rows", copy, "--id-col", "ticket_id", "--text-col", "nope", "--out", tmp_path / "o.csv")
     assert r.returncode == 1
+
+
+# preflight: order and JSON cells (added after the October dry run) -------------
+
+def test_preflight_natural_vs_lexical_order(tmp_path):
+    out = tmp_path / "o.csv"
+    out.write_text('id,steps\ncase_9,[]\ncase_10,"[{""a"": 1}]"\n')
+    nat = run("preflight", out, "--columns", "id,steps", "--id-col", "id")
+    assert " order:" not in nat.stdout  # no ordering rule given -> no order check
+    c = tmp_path / "C.md"
+    c.write_text('```json contract\n{"columns": ["id", "steps"], "id_column": "id", "sorted_by_id": "natural",'
+                 ' "json_columns": {"steps": "array"}}\n```\n')
+    r = run("preflight", out, "--contract", c)
+    assert "PASS order" in r.stdout and "PASS json.steps" in r.stdout
+    c.write_text(c.read_text().replace('"natural"', '"lexical"'))
+    r = run("preflight", out, "--contract", c)
+    assert r.returncode == 1 and "FAIL order" in r.stdout
+
+
+def test_preflight_bad_json_cell(tmp_path):
+    out = tmp_path / "o.csv"
+    out.write_text('id,steps\n1,not json\n2,{}\n')
+    c = tmp_path / "C.md"
+    c.write_text('```json contract\n{"columns": ["id", "steps"], "id_column": "id", "json_columns": {"steps": "array"}}\n```\n')
+    r = run("preflight", out, "--contract", c)
+    assert r.returncode == 1 and "2 cells not a JSON array" in r.stdout

@@ -11,6 +11,11 @@ or from flags. Checks, one PASS/FAIL/UNKNOWN line each:
   enums          every enum column holds only allowed values
   nonempty       required columns never blank
   justification  not blank, not generic boilerplate, not duplicated across most rows
+  order          rows sorted by id, when the contract says so: "sorted_by_id": "natural"
+                 (case_9 < case_10, the usual meaning when ids have mixed widths) or
+                 "lexical" (plain string order); true means natural
+  json           cells of "json_columns" parse as JSON of the stated kind (array/object);
+                 domain rules inside the JSON belong in your own writer's validator
 
 Exit 0 when nothing FAILs, 1 on FAIL, 2 on usage error. Standard library only.
 """
@@ -66,6 +71,35 @@ def check_justification(spec: dict, header: list[str], recs: list[dict], id_col:
     return ("FAIL", "justification", "; ".join(msgs)) if msgs else ("PASS", "justification", "specific and varied")
 
 
+def natural_key(value: str) -> list:
+    """case_9 < case_10: digit runs compare as numbers."""
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", value) if t]
+
+
+def check_order_and_json(spec: dict, recs: list[dict], id_col: str | None) -> list[tuple]:
+    out = []
+    mode = spec.get("sorted_by_id")
+    if mode and id_col:
+        mode = "lexical" if mode == "lexical" else "natural"
+        keys = [natural_key(r.get(id_col, "")) if mode == "natural" else r.get(id_col, "") for r in recs]
+        bad = next((i for i in range(1, len(keys)) if keys[i] < keys[i - 1]), None)
+        out.append(("FAIL", "order", f"not in {mode} {id_col} order at row {bad + 2} ({recs[bad].get(id_col)!r})")
+                   if bad is not None else ("PASS", "order", f"sorted by {id_col} ({mode})"))
+    kinds = {"array": list, "object": dict}
+    for col, kind in (spec.get("json_columns") or {}).items():
+        bad = []
+        for r in recs:
+            try:
+                ok = isinstance(json.loads(r.get(col) or ""), kinds.get(kind, object))
+            except json.JSONDecodeError:
+                ok = False
+            if not ok:
+                bad.append(r.get(id_col, "?"))
+        out.append(("FAIL", f"json.{col}", f"{len(bad)} cells not a JSON {kind}, e.g. {bad[:5]}") if bad
+                   else ("PASS", f"json.{col}", f"every cell is a JSON {kind}"))
+    return out
+
+
 def run(spec: dict, output: str) -> list[tuple]:
     out: list[tuple] = []
     try:
@@ -115,6 +149,7 @@ def run(spec: dict, output: str) -> list[tuple]:
     out.append(("FAIL", "nonempty", f"{len(blanks)} blanks, e.g. {blanks[:5]}") if blanks
                else ("PASS", "nonempty", f"no blanks in {spec.get('nonempty', [])}"))
     out.append(check_justification(spec, header, recs, id_col))
+    out += check_order_and_json(spec, recs, id_col)
     return out
 
 

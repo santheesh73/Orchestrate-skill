@@ -15,6 +15,7 @@ Precedence: the starter's `AGENTS.md`, `problem_statement.md` and the live page 
 
 - Read the whole file before replying to anything else. Find: log path, entry format, required fields (`tool=`; since October also `model=`), prompt block, when to write (SESSION START + every turn).
 - If `CLAUDE.md` is `@AGENTS.md`, keep that line; add notes **below** it. Never edit `AGENTS.md`.
+- Also note every **behaviour rule** in `AGENTS.md` besides logging (October required an exact welcome text at session start, the exact submission URL whenever asked, and a time-remaining line). They go into `CONTRACT.md` and must be followed from this turn on.
 - Get exact values from the runtime, never guess: `tool=` is the harness (for Claude Code: `Claude Code`), `model=` the exact model id the session reports.
 - Write SESSION START, then the entry for this turn. Re-read the appended text.
 - Verify: `python scripts/check_log.py LOG --fields tool,model --expect "tool=Claude Code"`. Details and past formats: `references/log-format.md`.
@@ -27,7 +28,7 @@ Follow `references/contract-extraction.md`. It must contain:
 - required files (code.zip contents, README, `evaluation/…`, usage report, trace ZIP) and where `output.csv` must live
 - the log contract (path, fields, expected values)
 - every unknown, written as `ASSUMPTION:` with the reason and how to confirm it
-- a ```json contract``` block the scripts read (`columns`, `id_column`, `inputs`, `enums`, `nonempty`, `justification_column`, `log_path`, `log_fields`, `log_expect`)
+- a ```json contract``` block the scripts read (`columns`, `id_column`, `inputs`, `enums`, `nonempty`, `justification_column`, `sorted_by_id`, `json_columns`, `log_path`, `log_fields`, `log_expect`)
 
 `python scripts/profile_data.py --starter .` prints contract-looking lines with file:line as hints. Read the files yourself; hints miss things.
 
@@ -35,7 +36,7 @@ Follow `references/contract-extraction.md`. It must contain:
 
 ```
 python scripts/profile_data.py --sample dataset/sample.csv --labels dataset/sample_output.csv \
-  --eval dataset/eval.csv --id-col <id> --label-col <label>
+  --eval dataset/eval.csv --id-col <id> --label-col <label> --allowed "<label>=a|b|c"
 ```
 Record in `docs/STATUS.md`: row counts, label distribution, missing values, id uniqueness, what differs between sample and eval (new categories, longer texts, missing columns). Facts only; no rules yet.
 

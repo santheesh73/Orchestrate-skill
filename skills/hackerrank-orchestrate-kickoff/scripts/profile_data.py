@@ -6,6 +6,8 @@ With --labels: label distribution per label column, and ids in the labels that
 are missing from the sample (or the reverse).
 With --eval: sample-vs-eval differences: columns only in one file, categorical
 values seen only in eval, and text-length shift per column.
+With --allowed COL=a|b|c: allowed values from the contract that never occur in
+the sample labels (the hidden set may use them; plan for them anyway).
 With --starter DIR: grep problem_statement.md / AGENTS.md / README.md for
 contract-looking lines (MUST, columns, allowed values, log.txt, required files)
 and print them with file:line as hints for docs/CONTRACT.md. Hints, not truth:
@@ -90,9 +92,18 @@ def compare(sample: tuple, evals: tuple, out: list[tuple]) -> None:
                     f"eval={statistics.median(e_len):.0f}, max eval={max(e_len)}"))
 
 
-def starter_hints(root: str, out: list[tuple]) -> None:
+def unseen_allowed(rows: list[dict], allowed: list[str], out: list[tuple]) -> None:
+    for item in allowed:
+        col, vals = item.split("=", 1)
+        seen = {(r.get(col) or "").strip() for r in rows}
+        missing = [v for v in vals.split("|") if v not in seen]
+        out.append(("PASS", f"labels.unseen.{col}", f"allowed but absent from samples: {missing}" if missing
+                    else "every allowed value occurs in the samples"))
+
+
+def starter_hints(root: str, out: list[tuple], limit: int) -> None:
     names = ["AGENTS.md", "problem_statement.md", "README.md", "CLAUDE.md"]
-    found = False
+    found, shown, hidden = False, 0, 0
     for name in names:
         p = Path(root) / name
         if not p.is_file():
@@ -100,7 +111,13 @@ def starter_hints(root: str, out: list[tuple]) -> None:
         found = True
         for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if CONTRACT_HINT.search(line) and len(line.strip()) > 3:
-                print(f"HINT {name}:{n}: {line.strip()[:160]}")
+                if shown < limit:
+                    print(f"HINT {name}:{n}: {line.strip()[:160]}")
+                    shown += 1
+                else:
+                    hidden += 1
+    if hidden:
+        print(f"HINT ... {hidden} more lines not shown (raise --max-hints); read the files yourself")
     out.append(("PASS" if found else "FAIL", "starter", f"scanned {root}" if found else f"no starter files in {root}"))
 
 
@@ -112,9 +129,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--id-col", help="id column shared by the files")
     ap.add_argument("--label-col", action="append", default=[], help="label column to profile (repeatable)")
     ap.add_argument("--starter", help="starter repo root: print contract-looking lines as hints")
+    ap.add_argument("--max-hints", type=int, default=80, help="hint lines to print (default 80)")
+    ap.add_argument("--allowed", action="append", default=[], metavar="COL=a|b|c",
+                    help="contract enum: report allowed values never seen in the sample labels")
     a = ap.parse_args(argv)
-    if not (a.sample or a.eval or a.starter):
-        ap.error("give at least one of --sample, --eval, --starter")
+    if any("=" not in x for x in a.allowed):
+        ap.error("--allowed needs COL=a|b|c")
+    if not (a.sample or a.eval or a.labels or a.starter):
+        ap.error("give at least one of --sample, --eval, --labels, --starter")
     out: list[tuple] = []
     try:
         sample = profile_one("sample", a.sample, a.id_col, out) if a.sample else None
@@ -122,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.labels:
             l_cols, l_rows = profile_one("labels", a.labels, a.id_col, out)
             label_report(l_rows, a.label_col or [c for c in l_cols if c != a.id_col], out)
+            unseen_allowed(l_rows, a.allowed, out)
             if sample and a.id_col and a.labels != a.sample:
                 s_ids = {r.get(a.id_col) for r in sample[1]}
                 l_ids = {r.get(a.id_col) for r in l_rows}
@@ -136,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, csv.Error, UnicodeDecodeError) as exc:
         out.append(("FAIL", "read", str(exc)))
     if a.starter:
-        starter_hints(a.starter, out)
+        starter_hints(a.starter, out, a.max_hints)
     for status, name, detail in out:
         print(f"{status} {name}: {detail}")
     fails = sum(r[0] == "FAIL" for r in out)

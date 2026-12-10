@@ -68,6 +68,11 @@ for row in rows:
 
 stdlib `csv`, exact columns/order from the contract, one row per input id, validate the whole file (header, ids, enums, blanks), write to `output.csv.tmp`, then `os.replace` (atomic). A failed validation leaves the previous file untouched.
 
+## Two shapes the dry run on the October starter exposed
+
+- **Perceptual evidence (PDFs, screenshots, audio, SQL dumps).** Do the expensive perception once per file, before the loop: transcribe each file into a strict schema of visible fields (nulls for anything not visible), cache it by file hash, and let `read_evidence(file_id)` return the cached transcription. The loop stays cheap and replayable; the perception prompt is its own versioned file.
+- **Structured outputs (a list of steps, not a label).** The engine builds the canonical list from typed facts and the policy table, including ordering. The model's `submit_*` carries what it found (resources, states, evidence ids), not the finished list. The gate compares the two as sets (missing / extra resources) and then by order, and repairs from the engine.
+
 ## Build order
 
 Thin slice first (one tool, loop, submit, two rules, gate, writer, 3 rows), then widen. Never build all tools before the first end-to-end row.
