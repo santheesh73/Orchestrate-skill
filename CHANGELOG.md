@@ -20,6 +20,9 @@ Adds rules and checks for how each shipped file is written, so the code Claude w
 - `architecture.md` shows the per-row boundary as `run_row` (the one broad except); `guardrails.md` maps its five tests onto the nine; `model-adapters.md` says the Adapter Protocol needs two implementations (live + cache replay), matching `over_abstraction`.
 - Prompt counts in the README and master skill corrected to 12.
 
+### Fixed
+- `code_quality.py` and `code_shape.py` crashed on Windows when a checked path and the working directory were on different drives (`os.path.relpath` raises `ValueError`; seen in CI with the temp dir on C: and the checkout on D:). Both now fall back to the path as given. Regression test: `test_paths_on_another_windows_drive_do_not_crash`.
+
 ### Decisions (participant's)
 - D1: existing scripts were not refactored. They carry 16 allow comments with reasons (11 functions over complexity 15; `print` in 5 CLI scripts whose stdout is their report). Their WARNs stay visible.
 - D2: `generated_in_source` FAILs only when a generated path is not git-ignored (`git check-ignore`; with no repository, presence alone FAILs).

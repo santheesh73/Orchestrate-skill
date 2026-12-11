@@ -40,6 +40,14 @@ CODE_COMMENT = re.compile(r"^\s*(#|//)\s*(def |class |import |from |return\b|if 
                           r"[A-Za-z_][\w.]*\s*=\s*\S|[A-Za-z_][\w.]*\(.*\)\s*;?$|const |let |function )")
 
 
+def portable_relpath(path: str) -> str:
+    """Path relative to the working directory with / separators, or as given across Windows drives."""
+    try:
+        return os.path.relpath(path).replace(os.sep, "/")
+    except ValueError:  # Windows: path and working directory are on different drives
+        return path.replace(os.sep, "/")
+
+
 def files(paths: list[str], exclude: list[str]) -> list[str]:
     out = []
     for root in paths:
@@ -50,7 +58,7 @@ def files(paths: list[str], exclude: list[str]) -> list[str]:
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
             out += [os.path.join(d, n) for n in names if os.path.splitext(n)[1] in PY | BRACE]
     return sorted(p for p in out if not any(fnmatch.fnmatch(p.replace(os.sep, "/"), e) or
-                                            fnmatch.fnmatch(os.path.relpath(p).replace(os.sep, "/"), e)
+                                            fnmatch.fnmatch(portable_relpath(p), e)
                                             for e in exclude))
 
 

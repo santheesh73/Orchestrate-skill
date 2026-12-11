@@ -106,7 +106,11 @@ class CheckResult:
 # --- collecting files ------------------------------------------------------------------------------
 
 def display_path(path: Path) -> str:
-    relative = os.path.relpath(path)
+    """The path relative to the working directory, or as given when that is impossible."""
+    try:
+        relative = os.path.relpath(path)
+    except ValueError:  # Windows: path and working directory are on different drives
+        return Path(path).as_posix()
     return Path(path if relative.startswith("..") else relative).as_posix()
 
 

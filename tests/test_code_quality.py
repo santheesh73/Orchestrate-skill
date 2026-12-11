@@ -357,3 +357,24 @@ def test_no_function_over_sixty_lines_in_new_scripts():
         long = [node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and node.end_lineno - node.lineno + 1 > 60]
         assert not long, (name, long)
+
+
+def test_paths_on_another_windows_drive_do_not_crash(monkeypatch):
+    """os.path.relpath raises ValueError across Windows drives (temp dir on C:, checkout on D:)."""
+    import importlib.util
+
+    def cross_drive(*_args):
+        raise ValueError("path is on mount 'C:', start on mount 'D:'")
+
+    monkeypatch.syspath_prepend(str(SCRIPTS["code_quality"].parent))
+    loaded = {}
+    for name in ("code_shape", "code_quality"):
+        spec = importlib.util.spec_from_file_location(f"_{name}_under_test", SCRIPTS[name])
+        loaded[name] = importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules, spec.name, loaded[name])  # dataclasses look the module up here
+        spec.loader.exec_module(loaded[name])
+    monkeypatch.setattr(os.path, "relpath", cross_drive)
+    target = GOOD / "main.py"
+    assert loaded["code_quality"].display_path(target) == target.as_posix()
+    assert loaded["code_shape"].portable_relpath(str(target)) == str(target).replace(os.sep, "/")
+    assert loaded["code_shape"].files([str(GOOD)], ["tests/*"])
