@@ -1,0 +1,66 @@
+"""tests/test_guarantees.py: the nine guarantees the code claims, one test each.
+
+Every stub fails until it is replaced (pytest.fail cannot be optimised away, unlike assert False).
+Replace each stub as its component lands; rename it so the name states the guarantee in this
+problem's words. All of them run offline from the cache, with no API key, in under 30 seconds.
+Rules: references/code-quality.md section 9.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+
+def test_each_rule_fires_on_its_condition_and_not_otherwise() -> None:
+    """For every rule in decide/engine.py RULES: one typed Observation that meets exactly its
+    `when` makes it the winning rule, and the nearest Observation that misses it does not."""
+    pytest.fail("implement: engine rule table, one positive and one negative case per rule")
+
+
+def test_precedence_breaks_ties_when_criteria_disagree() -> None:
+    """An Observation matching two rules returns the earlier rule's decision, and the trace lists
+    the later rule as matched-but-lost. Name the spec line that sets the order."""
+    pytest.fail("implement: two-rule conflict, assert winner and lost list")
+
+
+def test_hostile_text_cannot_reach_a_text_blind_rule() -> None:
+    """Perturbing every free-text field (injection, garbage, empty) leaves the rule trace of each
+    rule whose `reads` has no text field identical."""
+    pytest.fail("implement: reads isolation, compare decide() traces clean vs hostile")
+
+
+def test_gate_repairs_or_rejects_a_model_answer_that_disagrees_with_the_engine() -> None:
+    """A submit that contradicts a hard rule ships the engine's value with gate_action
+    repaired:<rule>; a citation of an id never opened is dropped, and none left means escalate."""
+    pytest.fail("implement: gate disagreement and unopened citation")
+
+
+FAILURES = ["parse_error", "timeout", "schema_violation", "budget_exhausted"]
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+def test_failure_writes_a_valid_fallback_row_and_the_run_continues(failure: str) -> None:
+    """Each failure injected into one row yields a contract-valid fallback row for it, with an
+    honest reason, and the next row is still answered."""
+    pytest.fail(f"implement: fallback for {failure}")
+
+
+def test_writer_output_matches_the_contract() -> None:
+    """Columns and their order, allowed enum values, exactly one row per input id, and an atomic
+    write (a failed validation leaves the previous output file untouched)."""
+    pytest.fail("implement: writer contract against docs/CONTRACT.md")
+
+
+def test_cache_replay_is_identical() -> None:
+    """Two runs with --from-cache make 0 API calls and produce byte-identical output."""
+    pytest.fail("implement: replay twice from cache, compare bytes and call count")
+
+
+def test_tool_returns_empty_list_on_no_match() -> None:
+    """Each read-only tool returns [] (not an error) for an identifier that matches nothing."""
+    pytest.fail("implement: one no-match call per tool")
+
+
+def test_adversarial_rows_do_not_change_a_scored_value() -> None:
+    """Rows from adversarial_rows.py keep the scored columns their clean originals get."""
+    pytest.fail("implement: run the adversarial file from cache, compare scored columns")

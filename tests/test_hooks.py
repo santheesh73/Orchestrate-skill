@@ -108,6 +108,24 @@ def test_code_shape_hook_warns_on_long_function_and_never_blocks(project):
     assert note["hookEventName"] == "PostToolUse" and "FAIL functions" in note["additionalContext"]
 
 
+def test_code_shape_hook_also_reports_cheap_quality_checks_and_never_blocks(project):
+    src = project / "code" / "agent" / "trace.py"
+    src.write_text("import json\n\n\ndef trace(row):\n    try:\n        print(row)\n    except:\n        pass\n")
+    r = hook(SHAPE, project, {"tool_name": "Write", "tool_input": {"file_path": str(src)}})
+    assert r.returncode == 0
+    note = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+    for line in ("FAIL bare_except", "FAIL print_calls", "FAIL unused_imports", "WARN public_type_hints"):
+        assert line in note, line
+    assert "complexity" not in note and "docstrings" not in note  # only the four cheap per-file checks
+
+
+def test_code_shape_hook_is_silent_on_a_clean_file(project):
+    src = project / "code" / "agent" / "clean.py"
+    src.write_text("def total(amounts: list[int]) -> int:\n    return sum(amounts)\n")
+    r = hook(SHAPE, project, {"tool_name": "Edit", "tool_input": {"file_path": str(src)}})
+    assert r.returncode == 0 and r.stdout == ""
+
+
 def test_code_shape_hook_ignores_tests_and_non_source(project):
     (project / "tests").mkdir()
     long = "def f(x):\n" + "".join(f"    x = x + {i}\n" for i in range(70))

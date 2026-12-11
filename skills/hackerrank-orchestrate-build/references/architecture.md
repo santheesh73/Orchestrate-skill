@@ -42,7 +42,7 @@ Rule(id="R3_backup_after_deletion", reads={"backup_states", "deleted_at"},
 
 ### 5. Gate — `decide/gate.py`
 
-Compares the model's submitted decision with the engine's:
+`check(observation, decision)` compares the model's submitted decision with the engine's `decide(observation)`:
 - agree → ship, record `agree`.
 - disagree where the engine's rule is a hard safety/contract rule → ship the engine's value, record `repaired:<rule>`.
 - disagree on a judgement field → optionally return the diff to the model for one more try (no answer leak, only "field X conflicts with evidence Y"), else ship the conservative value (escalate / not enough info).
@@ -51,15 +51,21 @@ Safety and escalation are enforced **here, in code**. The gate's decision log is
 
 ### 6. Per-row safety, checkpoint, cache — `agent/runner.py`
 
+```python
+def run_all(rows, config):                              # main.py calls this
+    for row in rows:
+        if is_done(row.id): continue                    # checkpoint/resume
+        checkpoint(row.id, run_row(row, config))
+
+def run_row(row, config) -> OutputRow:                  # the one per-row boundary
+    try:
+        observation = cached_or_call(run_agent, row)    # key = sha256(input + prompt_version + model)
+        return validate(check(observation, decide(observation)))
+    except Exception:                                   # the only broad catch in the codebase
+        logger.exception("row_failed row_id=%s", row.id)
+        return fallback_row(row, reason="agent_error")
 ```
-for row in rows:
-    if done(row.id): continue                     # checkpoint/resume
-    try:   obs = cached_or_call(run_agent, row)   # key = sha256(input + prompt_version + model)
-           out = gate(obs, engine(obs)); validate(out)
-    except Exception as e:
-           log_traceback(row.id, e); out = fallback_row(row, reason=type(e).__name__)
-    checkpoint(row.id, out)
-```
+- `run_row` is the **only** place a broad `except Exception` is allowed; everywhere else catches the specific error (parse, timeout, rate limit, schema). `code_quality.py --boundary agent/runner.py::run_row` enforces it (`code-quality.md` §4).
 - Fallback rows are honest: the safe label, a justification saying what failed. Never a confident guess.
 - `--from-cache` replays every model response with zero API cost; decision logic re-runs offline. Determinism claim: "deterministic given the cache".
 - Budget stop: once spent, remaining rows get fallback rows and the run exits non-zero with a message.

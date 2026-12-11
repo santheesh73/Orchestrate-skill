@@ -100,6 +100,7 @@ def check_order_and_json(spec: dict, recs: list[dict], id_col: str | None) -> li
     return out
 
 
+# quality: allow complexity — one branch per contract check, printed in a fixed order
 def run(spec: dict, output: str) -> list[tuple]:
     out: list[tuple] = []
     try:

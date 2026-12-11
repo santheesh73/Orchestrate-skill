@@ -28,6 +28,7 @@ participant to run after agreeing. It never pushes. Standard library only; never
 Exit 0 KEEP, 3 REVERT, 1 FAIL (crash, missing output), 2 usage or precondition errors.
 """
 
+# quality: allow-file print_calls — CLI loop runner: the 6-line summary on stdout is its output
 from __future__ import annotations
 
 import argparse

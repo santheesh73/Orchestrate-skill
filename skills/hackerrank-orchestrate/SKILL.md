@@ -26,7 +26,7 @@ Every Top 10 finisher was top-quartile on all four. **Balance beats a peak.**
 |---|---|---|
 | 0–1 | `hackerrank-orchestrate-kickoff` | log valid (`check_log.py`), `docs/CONTRACT.md` written, data profiled (`profile_data.py`), archetype chosen by the participant |
 | 1–8 | `hackerrank-orchestrate-build` | `DESIGN.md` agreed; one command writes a valid `output.csv` for all sample rows, then all eval rows (`preflight.py`); banked copy saved |
-| 8–18 | `hackerrank-orchestrate-test-fix` | evaluation report from real runs; two runs agree within the noise floor (`noise_floor.py`); `coupling_scan.py` + `code_shape.py` pass |
+| 8–18 | `hackerrank-orchestrate-test-fix` | evaluation report from real runs; two runs agree within the noise floor (`noise_floor.py`); `coupling_scan.py` + `code_shape.py` + `code_quality.py` pass |
 | 14–20, parallel | `hackerrank-orchestrate-interview` | every constant has provenance; one full mock done; weakest answer rewritten |
 | ~18 and pre-submit | `hackerrank-orchestrate-selfscore` | every check cites file:line or is UNKNOWN; one highest-value fix named |
 | 20–22 | `hackerrank-orchestrate-package` | `package_submission.py --clean-room` reproduces `output.csv` byte-for-byte |
@@ -109,4 +109,4 @@ The transcript scores how the participant directed the AI. Claude must make that
 
 ## References
 
-`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `prompts.md` (10 paste-ready prompts) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).
+`rubric.md` (weights and what each sub-line rewards) · `winner-patterns.md` (what top finishers built, credited) · `editions.md` (past contracts and how they drifted) · `transcript.md` (ownership examples) · `prompts.md` (12 paste-ready prompts) · `behind-schedule.md` (cut order) · `failure-modes.md` (this participant's past losses).

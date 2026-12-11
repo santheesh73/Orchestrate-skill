@@ -89,6 +89,7 @@ def parse_quietly(src):
         return ast.parse(src)
 
 
+# quality: allow complexity — one ast pass collecting constants, thresholds, orderings; tested
 def scan_python(path, rel):
     with open(path, encoding="utf-8-sig", errors="replace") as fh:
         src = fh.read()

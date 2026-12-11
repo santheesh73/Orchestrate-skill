@@ -1,0 +1,19 @@
+# Generated artifacts never sit in the source tree or the zip (code-quality.md section 11).
+# banked/ is NOT ignored: the build skill commits each banked output locally. Keep it outside code/.
+runs/
+cache/
+logs/
+evaluation/*.csv
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+dist/
+*.ipynb_checkpoints/
+.env
+.env.*
+!.env.example

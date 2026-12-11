@@ -19,6 +19,8 @@ Weights: Final = 0.10 Chat + 0.30 Interview + 0.30 CSV + 0.30 Code. Each check n
 - [ ] 2–3 contrastive examples, none copied from samples (`coupling_scan.py`)
 - [ ] Tool descriptions say when to use, what empty means, what is untrusted
 - [ ] Enums defined once and imported by schema, validator and writer
+- [ ] Prompts live in versioned files loaded by one function, not literals in logic (`code_quality.py` prompt_literals PASS + the loader's file:line)
+- [ ] Tool functions have full type hints and a docstring saying when to use them and what empty means (`code_quality.py` public_type_hints and docstrings on `tools/`, or file:line of each tool)
 
 **Agent robustness (25%)**
 - [ ] Validate → retry once → fallback row → traceback logged → continue (code + a test)
@@ -34,6 +36,12 @@ Weights: Final = 0.10 Chat + 0.30 Interview + 0.30 CSV + 0.30 Code. Each check n
 - [ ] Tests for each claimed guarantee (injection can't reach text-blind rules; fallback; writer)
 - [ ] Evaluation numbers in Markdown prose, labelled MEASURED
 - [ ] Rationale in docstrings/comments beside constants
+- [ ] `code_quality.py` 0 FAIL; every WARN fixed or allowed with a reason (paste its SUMMARY and ALLOW lines)
+- [ ] ruff clean: `ruff check` 0 errors and `ruff format --check` clean (or UNKNOWN: ruff not installed, said so)
+- [ ] Typed boundary objects: `Observation`, the `submit_*` payload, `OutputRow`, `RuleResult`/`GateDecision` are frozen dataclasses/TypedDicts (file:line each); no `dict[str, Any]` across modules
+- [ ] Structured logging: one logger per module, one per-row line with row_id, tools, rule, gate action, label, cost, latency, cached (file:line + one line from `runs/`); no `print` outside `main()`
+- [ ] One config module (frozen dataclass from flags + env vars), no absolute paths (file:line)
+- [ ] The nine guarantee tests (build `references/code-quality.md` §9) present, none still a `pytest.fail` stub, and passing offline: `pytest` output with no API key set
 
 ## Output CSV (30)
 

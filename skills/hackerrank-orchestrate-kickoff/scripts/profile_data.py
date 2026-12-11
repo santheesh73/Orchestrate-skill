@@ -18,6 +18,7 @@ unreadable file, labels/sample id mismatch). Never modifies data.
 Standard library only.
 """
 
+# quality: allow-file print_calls — CLI checker: its stdout report is the product, printed by section helpers
 from __future__ import annotations
 
 import argparse
@@ -121,6 +122,7 @@ def starter_hints(root: str, out: list[tuple], limit: int) -> None:
     out.append(("PASS" if found else "FAIL", "starter", f"scanned {root}" if found else f"no starter files in {root}"))
 
 
+# quality: allow complexity — CLI main, one profile section per branch; pinned by tests
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sample", help="sample input CSV")

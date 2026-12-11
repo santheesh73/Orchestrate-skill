@@ -109,6 +109,7 @@ def docstring_nodes(tree):
     return ids
 
 
+# quality: allow complexity — one ast pass over literal kinds (str, number, f-string parts); covered by test_testfix_scripts.py
 def python_literals(path):
     with open(path, encoding="utf-8-sig", errors="replace") as fh:
         src = fh.read()
@@ -170,6 +171,7 @@ def load_lines(path):
     return out
 
 
+# quality: allow complexity — per-file scan, allowlist/spec/length filters in one place
 def scan(data_paths, code_paths, spec_paths=(), allowlist=None, min_length=6, stats=None):
     """Return findings; stats, when given, receives "files" and "values" examined."""
     values, headers, row_numbers = load_dataset(data_paths, min_length)

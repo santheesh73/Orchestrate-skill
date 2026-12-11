@@ -1,0 +1,19 @@
+# Solution tool config: copied by the build skill at the thin-slice step to the solution root as
+# pyproject.toml, only if none exists (otherwise the participant sees a merge diff).
+# Rules: references/code-quality.md sections 8 (lint and format) and 9 (tests).
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["runs", "cache", "banked", "logs", "analysis"]  # generated or not shipped
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I import order, B bugbear, UP pyupgrade, SIM simplify, RUF ruff-specific
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"  # offline and fast: the nine guarantee tests run in < 30 s

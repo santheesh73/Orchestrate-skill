@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: after an Edit/Write to a shipped source file, report code-shape FAILs to Claude.
+"""PostToolUse hook: after an Edit/Write to a shipped source file, report shape and quality problems.
 
-Runs code_shape.py (from the test-fix skill) on the one edited file and passes only its FAIL lines
-back as additionalContext. Shipped source means .py/.ts/.tsx/.js/.jsx outside tests/, analysis/,
-scratch/ and .claude/. It never blocks: it always exits 0. Standard library only.
+Runs two test-fix scripts on the one edited file and passes their problems back to Claude as
+additionalContext:
+  code_shape.py    FAIL lines (long functions, to-do markers, absolute paths, secrets)
+  code_quality.py  FAIL/WARN lines of the cheap per-file checks only: bare_except, print_calls,
+                   unused_imports, public_type_hints (rules: build skill references/code-quality.md)
+Shipped source means .py/.ts/.tsx/.js/.jsx outside tests/, analysis/, scratch/ and .claude/.
+Each script is capped at 4 s. It never blocks: it always exits 0. Standard library only.
 """
 
 from __future__ import annotations
@@ -19,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hook_gate import find_script, read_event  # noqa: E402
 
 SOURCE = {".py", ".ts", ".tsx", ".js", ".jsx"}
+TIMEOUT_SECONDS = 4
+QUALITY_CHECKS = "bare_except,print_calls,unused_imports,public_type_hints"
 SKIP_DIRS = {"tests", "test", "analysis", "scratch", ".claude", "node_modules", ".venv", "venv"}
 
 
@@ -32,13 +38,30 @@ def is_shipped(path: Path, root: Path) -> bool:
     return not SKIP_DIRS.intersection(parts[:-1])
 
 
-def shape_fails(script: Path, path: Path) -> list[str]:
+def run_script(script: Path, args: list[str]) -> list[str]:
+    """stdout lines of one checker, or [] if it times out."""
     try:
-        proc = subprocess.run([sys.executable, "-I", str(script), str(path), "--max-lines", "1000000"],
-                              capture_output=True, text=True, timeout=5)
+        proc = subprocess.run([sys.executable, "-I", str(script), *args], capture_output=True, text=True,
+                              timeout=TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         return []
-    return [ln for ln in proc.stdout.splitlines() if ln.startswith("FAIL") and not ln.startswith("FAIL size")]
+    return proc.stdout.splitlines()
+
+
+def shape_fails(script: Path, path: Path) -> list[str]:
+    lines = run_script(script, [str(path), "--max-lines", "1000000"])
+    return [ln for ln in lines if ln.startswith("FAIL") and not ln.startswith("FAIL size")]
+
+
+def quality_problems(script: Path, path: Path) -> list[str]:
+    """FAIL/WARN header lines of the cheap checks, each followed by its indented findings."""
+    problems, keep = [], False
+    for line in run_script(script, [str(path), "--only", QUALITY_CHECKS]):
+        if not line.startswith("  "):
+            keep = line.startswith(("FAIL", "WARN")) and not line.startswith(("FAIL allows", "WARN allows"))
+        if keep:
+            problems.append(line)
+    return problems
 
 
 def main() -> int:
@@ -53,12 +76,11 @@ def main() -> int:
     path = Path(raw) if Path(raw).is_absolute() else root / raw
     if not is_shipped(path, root):
         return 0
-    script = find_script("code_shape.py")
-    if script is None:
-        return 0
-    fails = shape_fails(script, path)
-    if fails:
-        note = "code_shape warnings for " + str(path) + " (fix before freeze, see test-fix skill):\n" + "\n".join(fails)
+    shape, quality = find_script("code_shape.py"), find_script("code_quality.py")
+    problems = (shape_fails(shape, path) if shape else []) + (quality_problems(quality, path) if quality else [])
+    if problems:
+        note = (f"code_shape/code_quality warnings for {path} (fix before freeze; rules in the build skill's "
+                "references/code-quality.md):\n" + "\n".join(problems))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}))
     return 0
 

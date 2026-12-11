@@ -24,6 +24,7 @@ SCRIPTS = {
     "noise_floor": SKILLS / "hackerrank-orchestrate-test-fix/scripts/noise_floor.py",
     "coupling_scan": SKILLS / "hackerrank-orchestrate-test-fix/scripts/coupling_scan.py",
     "code_shape": SKILLS / "hackerrank-orchestrate-test-fix/scripts/code_shape.py",
+    "code_quality": SKILLS / "hackerrank-orchestrate-test-fix/scripts/code_quality.py",
     "adversarial_rows": SKILLS / "hackerrank-orchestrate-test-fix/scripts/adversarial_rows.py",
     "optlib": SKILLS / "hackerrank-orchestrate-test-fix/scripts/optlib.py",
     "split_samples": SKILLS / "hackerrank-orchestrate-test-fix/scripts/split_samples.py",

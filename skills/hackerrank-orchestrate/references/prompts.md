@@ -1,6 +1,6 @@
 # Paste-ready prompt pack
 
-Eleven prompts for the moments that matter, written in the participant's voice. `log.txt` records your prompts word for word, so each one shows ownership: it names files, functions, fields and thresholds, says how the result will be checked, and sets one constraint. Fill every `<placeholder>` before sending; a prompt sent with a placeholder still in it reads as copy-paste in the transcript. Edit the wording so it sounds like you.
+Twelve prompts for the moments that matter, written in the participant's voice. `log.txt` records your prompts word for word, so each one shows ownership: it names files, functions, fields and thresholds, says how the result will be checked, and sets one constraint. Fill every `<placeholder>` before sending; a prompt sent with a placeholder still in it reads as copy-paste in the transcript. Edit the wording so it sounds like you.
 
 Script paths are written as `<skills>/…`: the installed skills folder, usually `~/.claude/skills`. The three agents (`adversary`, `simplifier`, `judge`) exist once the kickoff skill's enforcement kit is installed.
 
@@ -158,6 +158,18 @@ Stop at an empty queue, 3 reverts in a row, ceilings under the floor, <minutes> 
 then run history.py --markdown and propose the next queue. Never change a prompt or rule for one row.
 ```
 Good follow-up if it goes wrong: "experiment.py says `REVERT — overfitting: tune gain but check dropped (decision check -2 beyond floor 0)`. Restore it, and tell me which tune rows the change was really fitting before we queue anything similar."
+
+## 12 Code quality pass (hours 14-18, and before the freeze)
+
+```
+Code quality pass on <code dir>, no behaviour changes. Rules: <skills>/hackerrank-orchestrate-build/references/code-quality.md.
+Run <skills>/hackerrank-orchestrate-test-fix/scripts/code_quality.py <code dir> main.py --exclude "tests/*" --exclude "analysis/*",
+then ruff check and ruff format --check, and paste the summaries. Fix every FAIL. For each WARN, show me the line and
+propose fix or allow; I decide, and every allow comment carries my reason, in my words.
+After the fixes: python -m pytest offline with no API key, then <run cmd> --from-cache and
+rerun_diff.py banked/output_<HHMM>.csv output.csv --id-col <id col>. A refactor must show 0 changed rows.
+```
+Good follow-up if it goes wrong: "rerun_diff shows `2 rows changed: <row ids>` after the cleanup. A refactor may not change output. Revert the commit, then redo it one file at a time and diff after each, and tell me which edit changed behaviour and why."
 
 ## Writing your own prompts
 

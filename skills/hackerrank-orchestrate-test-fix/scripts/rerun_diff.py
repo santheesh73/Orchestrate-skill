@@ -72,6 +72,7 @@ def classify(a: dict, b: dict, gold: dict, field: str) -> dict[str, list[str]]:
     return out
 
 
+# quality: allow complexity — CLI main prints FIXED/BROKE/CHURN and the keep rule in report order; pre-5.3 script pinned by tests
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("baseline")

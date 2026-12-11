@@ -34,13 +34,16 @@ Prompt: `../hackerrank-orchestrate/references/prompts.md` §02.
 
 Prompt: `../hackerrank-orchestrate/references/prompts.md` §03.
 
-One tool, the loop, `submit_*`, a two-rule engine, the gate, the writer. Run 3 sample rows. `preflight.py` on the 3-row output (contract columns). Then fill in.
+One tool, the loop, `submit_*`, a two-rule engine, the gate, the writer. Run 3 sample rows.
+
+At this step copy the code-quality patterns from `assets/` (`solution-pyproject.toml` → `pyproject.toml`, `config.py.tmpl`, `logging_setup.py.tmpl`, `test_guarantees.py.tmpl` → `tests/test_guarantees.py`, `gitignore.tmpl` → `.gitignore`). Never overwrite: if a target exists, show the participant a merge diff. If the starter's rules forbid prepared code, skip them and follow `references/code-quality.md` only. Record either way in `docs/DECISIONS.md`. `preflight.py` on the 3-row output (contract columns). Then fill in.
 
 ### 3. Fill in and run everything (hours 5–8)
 
 Prompt: `../hackerrank-orchestrate/references/prompts.md` §04.
 
 - Tools: `references/tools.md`. Prompts: `references/prompts.md`. Guardrails: `references/guardrails.md`. Provider quirks: `references/model-adapters.md`.
+- Write every file to `references/code-quality.md` (names, types, errors, logging, config, tests); replace each `test_guarantees.py` stub as its component lands.
 - Per-row safety: validate → retry once → honest fallback/escalation row → log traceback → continue. Checkpoint per row; resume skips done ids.
 - Cache: key `sha256(input + prompt_version + model)`; `--from-cache` replays with zero API calls.
 - Cost per row logged; hard budget stop writes fallback rows for the rest, never a partial file.
@@ -56,10 +59,13 @@ Prompt: `../hackerrank-orchestrate/references/prompts.md` §04.
 - Key evaluation numbers written as Markdown prose (README or `evaluation/report.md`).
 - README runs from a fresh venv in ≤3 commands; `.env.example`; pinned dependencies; secrets only from env vars.
 - Rationale in docstrings and comments beside constants: the code judge reads source, not README claims.
+- How each file is written (naming, types, errors, logging, config, lint, tests, no over-abstraction): `references/code-quality.md`, checked by `code_quality.py`.
 
 ## Assets
 
 `assets/DESIGN.md`, `DECISIONS.md`, `CONSTANTS.md`, `FAILURE-MODES.md` (copy to the challenge repo's `docs/`), `README.md.tmpl` (copy to the repo root as `README.md`). Each has headers and one filled example line.
+
+Code-quality patterns (thin-slice step, never overwrite): `assets/solution-pyproject.toml`, `assets/config.py.tmpl`, `assets/logging_setup.py.tmpl`, `assets/test_guarantees.py.tmpl`, `assets/gitignore.tmpl`. Patterns only: no domain rules, no model calls.
 
 ## Exit gate
 
