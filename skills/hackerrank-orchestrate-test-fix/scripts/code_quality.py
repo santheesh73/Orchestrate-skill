@@ -150,13 +150,26 @@ def git_ignored(paths: list[Path]) -> set[Path]:
     """Paths git would ignore; empty when git or a repository is missing (so presence alone FAILs)."""
     if not paths or shutil.which("git") is None:
         return set()
-    listing = "\n".join(str(path.resolve()) for path in paths)
+    cwd = paths[0].resolve().parent
+    # Ask about every path in order and read the answers in the same order: comparing git's echoed
+    # path text with ours breaks on Windows (8.3 short names, slash direction, drive case).
+    listing = "".join(git_path(path, cwd) + "\0" for path in paths)
     try:
-        proc = subprocess.run(["git", "check-ignore", "--stdin"], input=listing, capture_output=True, text=True,
-                              cwd=paths[0].resolve().parent, timeout=RUFF_TIMEOUT_SECONDS)
+        proc = subprocess.run(["git", "check-ignore", "--stdin", "-z", "-v", "-n"], input=listing,
+                              capture_output=True, text=True, cwd=cwd, timeout=RUFF_TIMEOUT_SECONDS)
     except (OSError, subprocess.TimeoutExpired):
         return set()
-    return {Path(line).resolve() for line in proc.stdout.splitlines() if line.strip()}
+    fields = proc.stdout.split("\0")
+    sources = fields[0:len(fields) - 1:4]  # -z -v: source, line, pattern, path per input path
+    return {path.resolve() for path, source in zip(paths, sources, strict=False) if source}
+
+
+def git_path(path: Path, cwd: Path) -> str:
+    """The path as git should read it: relative to cwd with / separators where possible."""
+    try:
+        return Path(os.path.relpath(path.resolve(), cwd)).as_posix()
+    except ValueError:  # Windows: a different drive from cwd
+        return path.resolve().as_posix()
 
 
 def generated_candidates(roots: list[Path], exclude: list[str]) -> list[Path]:
