@@ -43,6 +43,18 @@ The judge has your code, CSV and transcript. Expect questions grounded in them. 
 - Where did you overfit, or how do you know you didn't?
 - What would break first on a different dataset?
 
+## Official outline of the judge's flow (from HackerRank's own description)
+
+Source: [HackerRank, "Behind the scenes of HackerRank Orchestrate"](https://www.hackerrank.com/blog/behind-the-scenes-of-hackerrank-orchestrate/), read through search results on 2026-12-15 (the page itself was not fetched here, so treat the wording as INFERRED). This is the judge's structure, **not** questions reported by participants; no participant-reported questions were found, so none are listed.
+
+| Stage the judge covers | Prepare | Sub-weight |
+|---|---|---|
+| Opening pitch | A 60-second answer: the problem, the design in one sentence, the one decision you are proudest of | Communication 20 |
+| Problem framing and failure modes | What the task really asks, which rows are hard, what fails and how the system fails honestly | Understanding & judgement 25 |
+| Technical deep-dive: code and testing | Walk one input through the system; where the model is called; what code validates; which tests prove which guarantee | Depth & ownership 40 |
+| Production viability and monitoring | What you would log, alert on and change before real traffic; cost per request; what drifts | Understanding & judgement 25, honesty 15 |
+| How you worked with your AI tools | Where you directed, where you pushed back, one thing the AI got wrong and how you caught it | Depth & ownership 40, honesty 15 |
+
 ## Topic cards to prepare (one each, plain words)
 
 Architecture · the model's role · tools · schema · rule table · gate · failure handling · cache & determinism · evaluation & noise floor · one rejected change · one kept change · safety/injection · cost · limitations · what you'd do next.

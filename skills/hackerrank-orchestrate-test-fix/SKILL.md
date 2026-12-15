@@ -43,6 +43,7 @@ Keep rule: tune gain above the tune floor, check not dropping beyond the check f
 - **Overfitting guard**: `references/overfitting.md`. `coupling_scan.py --data dataset/*.csv --code <code> --spec problem_statement.md AGENTS.md`. A hit on schema vocabulary (system ids, category names used by every row) is not overfitting: put it in `docs/coupling_allowlist.txt` with a `#` comment giving its provenance, and pass `--allowlist`. Never allowlist a row id, a name or an amount.
 - **Code shape**: `code_shape.py <shipped paths> --exclude 'analysis/*'` — ≤4.5k lines, no function >60 lines, no TODOs, abs paths or secrets. On failures, delegate to the read-only `simplifier` agent for a ranked cut list; the participant decides what to cut.
 - **Code quality**: `code_quality.py <shipped paths> --exclude 'tests/*' --exclude 'analysis/*'` — no bare/silent excepts, no `print` outside `main()`, no unused imports, no generated files in source, ruff clean (rules: `../hackerrank-orchestrate-build/references/code-quality.md`). Prompt: `../hackerrank-orchestrate/references/prompts.md` §12. Fix every FAIL; decide each WARN with the participant (fix it, or allow it with a reason). A refactor must not change output: `rerun_diff.py` on the banked CSV shows 0 changed rows.
+- **Evaluator and reports** (when the edition asks, e.g. December): `references/evaluator.md`; then `check_evaluation.py --cases <scored requests> --evaluation evaluation/evaluation.md --usage evaluation/usage_report.md --output output.csv` → 0 FAIL.
 - **Determinism**: replay twice from cache → `rerun_diff.py` 0 changed rows.
 
 ## Scripts
@@ -60,6 +61,7 @@ Keep rule: tune gain above the tune floor, check not dropping beyond the check f
 | `experiment.py` | one loop round: run, preflight, score per part, diff, keep rule, change record, history |
 | `prompt_ab.py` | Class B A/B with repeats, paired comparison, cost estimate, budget guard |
 | `history.py` | session summary; `--markdown` writes `evaluation/iteration-summary.md` |
+| `check_evaluation.py` | one verdict per scored case with a reason; usage report names models, calls, tokens, cost; counts match; no placeholders or secrets |
 | `adversarial_rows.py` | injection/empty/garbled/contradictory/oversized/mixed-language variants, separate file |
 
 All stdlib-only; `--help` on each; PASS/FAIL/UNKNOWN per check (`code_quality.py` adds WARN); non-zero exit on FAIL.

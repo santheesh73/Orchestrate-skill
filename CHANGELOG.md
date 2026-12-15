@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.4.0 — 2026-12-15
+
+Adds the December 2026 edition, which the skill had not seen. The public starter (`interviewstreet/hackerrank-orchestrate-december26`, commit of 2026-12-12) changed the contract in ways that would have cost points: three uploads with a nested archive, an evaluator with one verdict per case, SQLite and media inputs, and a time cutoff on evidence.
+
+### Added
+- **`editions.md`**: the December row and "December drift", each item VERIFIED from the starter's `AGENTS.md`, `problem_statement.md`, `SUBMISSION.md`, `agent_trace_instructions.md` and `output_json.md`.
+- **`check_evaluation.py`** (test-fix): one verdict per scored `case_id` with a reason; the usage report names models, calls, input/output/total tokens, per-request averages and costs; a stated request count matches the scored cases; optional output row coverage; no placeholders or secrets. It proves completeness, not that the figures are true. Why: December makes the evaluator and the usage report required code-zip contents, and both were unchecked.
+- **`references/evaluator.md`** (test-fix): how to build the evaluator as code (evidence, reasoning, decision stages), what one verdict entry looks like, and a planted-defect rule.
+- **`package_transcript.py`** (package): stages and checks `agent-trace/<tool>/...`, refuses auth or config files, nested archives, files outside a tool folder and likely secrets, then builds `agent-trace.zip` and `chat_transcript.zip` whose root entries are exactly `log.txt` and `agent-trace.zip`. No overwrite without `--force`; `--check-only` writes nothing; prints `TRANSCRIPT BUILT`.
+- **`profile_sqlite.py`** (kickoff): read-only tables, columns, row counts, sample rows, shared join keys and media counts. Why: the existing profiler only reads CSV and December ships seven SQLite files.
+- **`preflight.py`** `json_compact` and `line_endings` contract keys: compact single-line JSON cells and LF-only files.
+- Archetype **Allocate / plan under constraints**; failure modes **F8** (evidence after the cutoff) and **F9** (incomplete or leaky transcript upload), both labelled ANTICIPATED.
+- Interview: the judge's official flow (pitch, framing and failure modes, deep-dive, production and monitoring, AI-tool use) from HackerRank's description, mapped to sub-weights. Not participant-reported questions: the search found none.
+- Tests: `test_december.py` (21 tests, a planted defect and a clean case for each check).
+
+### Notes
+- The December judge outline comes from search-result text about HackerRank's blog; the page was not fetched (host blocked here), so it is marked INFERRED.
+- Not changed: the `--profile cli` flag chosen earlier for the skill's own printing scripts is still the file-level allows from 5.3.0.
+
 ## 5.3.0 — 2026-12-10
 
 Adds rules and checks for how each shipped file is written, so the code Claude writes during the event reads like a careful senior engineer wrote it, and a script proves it. Existing scripts keep their behaviour.

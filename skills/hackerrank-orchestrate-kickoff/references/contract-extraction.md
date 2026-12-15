@@ -54,6 +54,7 @@ Every line cites its source (file:line). An unsourced rule is an assumption and 
 - **Files disagree on paths.** October's README put the reports at `code/evaluation/…`; its problem statement said `evaluation/…` inside code.zip. Record both, pick one as an assumption, and confirm on the live page.
 - **"Sorted by id" with mixed-width ids** (`case_99`, `case_100`): string order and numeric order differ. Check the input file's own order; set `"sorted_by_id": "natural"` or `"lexical"` in the contract block so `preflight.py` checks the right one.
 - **Template location ≠ submission location.** October's blank template was `dataset/output.csv`; the submission had to be at the repo root.
+- **Serialization the starter states** (December: compact single-line JSON, LF line endings). Add `"json_compact": true` and `"line_endings": "LF"` so `preflight.py` checks them; `null` for pending and `0` for measured zero stay in your writer's tests.
 - **JSON inside a cell** (October's `steps_json`). Add `"json_columns": {"steps_json": "array"}` so `preflight.py` checks it parses; the inner rules (fields, allowed pairs, ordering) belong in your own writer's validator and tests.
 - **Enum values absent from the samples** (October: `NOT_APPLICABLE` appeared in 0 of 32 samples). `profile_data.py --allowed` lists them; design for them anyway.
 - **Behaviour rules outside the output section** (welcome text, submission URL, time remaining). Put them in CONTRACT.md.

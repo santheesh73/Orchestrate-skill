@@ -32,7 +32,7 @@ Follow `references/contract-extraction.md`. It must contain:
 - required files (code.zip contents, README, `evaluation/…`, usage report, trace ZIP) and where `output.csv` must live
 - the log contract (path, fields, expected values)
 - every unknown, written as `ASSUMPTION:` with the reason and how to confirm it
-- a ```json contract``` block the scripts read (`columns`, `id_column`, `inputs`, `enums`, `nonempty`, `justification_column`, `sorted_by_id`, `json_columns`, `log_path`, `log_fields`, `log_expect`)
+- a ```json contract``` block the scripts read (`columns`, `id_column`, `inputs`, `enums`, `nonempty`, `justification_column`, `sorted_by_id`, `json_columns`, `json_compact`, `line_endings`, `log_path`, `log_fields`, `log_expect`)
 
 `python scripts/profile_data.py --starter .` prints contract-looking lines with file:line as hints. Read the files yourself; hints miss things.
 
@@ -46,6 +46,8 @@ Read `references/enforcement.md`. Check the starter's rules allow local hooks, t
 python scripts/profile_data.py --sample dataset/sample.csv --labels dataset/sample_output.csv \
   --eval dataset/eval.csv --id-col <id> --label-col <label> --allowed "<label>=a|b|c"
 ```
+If the dataset has SQLite files or `media/` (December), run `python scripts/profile_sqlite.py dataset/ --media` first: tables, columns, row counts, shared join keys, media types. Decide which files each tool exposes.
+
 Record in `docs/STATUS.md`: row counts, label distribution, missing values, id uniqueness, what differs between sample and eval (new categories, longer texts, missing columns). Facts only; no rules yet.
 
 ### 4. Archetype: the participant chooses (10 min)

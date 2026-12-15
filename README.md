@@ -68,6 +68,9 @@ No solution code yet. At every design fork give me options and let me choose.
 | `history.py` | test-fix | the session's accuracy story; `--markdown` writes a MEASURED `evaluation/iteration-summary.md` |
 | `coupling_scan.py` | test-fix | sample literals hardcoded in code |
 | `code_shape.py` | test-fix | shipped size, functions >60 lines, TODOs, commented code, absolute paths, secrets |
+| `check_evaluation.py` | test-fix | one verdict per scored case with a reason; usage report names models, calls, tokens, cost; counts match; no placeholders or secrets |
+| `package_transcript.py` | package | builds `agent-trace.zip` and `chat_transcript.zip` (December): auth-file, secret and root-entry checks, no overwrite |
+| `profile_sqlite.py` | kickoff | tables, columns, row counts, shared join keys and media types for SQLite datasets, read-only |
 | `code_quality.py` | test-fix | how each file is written: bare/broad excepts, print, unused imports, type hints, banned names, params, nesting, complexity, magic numbers, duplicates, over-abstraction, generated files, prompt literals, docstrings, ruff; allows need a reason; `--strict`, `--json`; WARN level |
 | `adversarial_rows.py` | test-fix | injection/empty/garbled/contradictory/oversized/mixed-language variants in a separate file |
 | `interview_drill.py` | interview | questions from your constants, thresholds, orderings and worst rows |
