@@ -15,6 +15,8 @@ or from flags. Checks, one PASS/FAIL/UNKNOWN line each:
                  (case_9 < case_10, the usual meaning when ids have mixed widths) or
                  "lexical" (plain string order); true means natural
   json           cells of "json_columns" parse as JSON of the stated kind (array/object);
+  wire_format    with "json_compact": true, each JSON cell is single-line compact JSON (no spaces
+                 after , or :); with "line_endings": "LF", the file has no CR bytes (December);
                  domain rules inside the JSON belong in your own writer's validator
 
 Exit 0 when nothing FAILs, 1 on FAIL, 2 on usage error. Standard library only.
@@ -74,6 +76,30 @@ def check_justification(spec: dict, header: list[str], recs: list[dict], id_col:
 def natural_key(value: str) -> list:
     """case_9 < case_10: digit runs compare as numbers."""
     return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", value) if t]
+
+
+def check_wire_format(spec: dict, output: str, recs: list[dict], id_col: str | None) -> list[tuple]:
+    """Serialization rules some editions state: LF line endings and compact single-line JSON cells."""
+    out = []
+    if spec.get("line_endings") == "LF":
+        crlf = open(output, "rb").read().count(b"\r")
+        out.append(("FAIL", "line_endings", f"{crlf} carriage returns; write the file with newline='\\n' (LF only)") if crlf
+                   else ("PASS", "line_endings", "LF only"))
+    if spec.get("json_compact"):
+        for col in spec.get("json_columns") or {}:
+            loose = []
+            for r in recs:
+                cell = r.get(col) or ""
+                try:
+                    value = json.loads(cell)
+                except json.JSONDecodeError:
+                    continue  # json.<col> already reports unparseable cells
+                forms = {json.dumps(value, separators=(",", ":"), ensure_ascii=a) for a in (False, True)}
+                if cell not in forms:
+                    loose.append(r.get(id_col, "?"))
+            out.append(("FAIL", f"compact.{col}", f"{len(loose)} cells not compact single-line JSON, e.g. {loose[:5]}") if loose
+                       else ("PASS", f"compact.{col}", "compact single-line JSON"))
+    return out
 
 
 def check_order_and_json(spec: dict, recs: list[dict], id_col: str | None) -> list[tuple]:
@@ -151,6 +177,7 @@ def run(spec: dict, output: str) -> list[tuple]:
                else ("PASS", "nonempty", f"no blanks in {spec.get('nonempty', [])}"))
     out.append(check_justification(spec, header, recs, id_col))
     out += check_order_and_json(spec, recs, id_col)
+    out += check_wire_format(spec, output, recs, id_col)
     return out
 
 

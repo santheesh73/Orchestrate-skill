@@ -18,6 +18,7 @@ Prompt: `../hackerrank-orchestrate/references/prompts.md` §09.
 4. **Build with the clean-room check:**
    `python scripts/package_submission.py --repo . --contract docs/submission-contract.json --out submission_v1 --clean-room "python main.py --from-cache" --clean-room-data dataset --clean-room-data cache`
    The command must be the README's own run command. The output folder must not exist; nothing is ever overwritten.
+4b. **Transcript upload** (when the edition asks for `chat_transcript.zip`, as December does): stage sessions as `agent-trace/<tool>/...` per the starter's `agent_trace_instructions.md`, redact, then `python scripts/package_transcript.py --repo . --check-only` and without `--check-only` to build `agent-trace.zip` and `chat_transcript.zip` (root entries exactly `log.txt` and `agent-trace.zip`). It never overwrites; it prints `TRANSCRIPT BUILT`.
 5. **Walk `references/release-checklist.md`** item by item, marking each PASS / FAIL / UNKNOWN with evidence.
 6. **Hand over.** Report the bundle path, the manifest and remaining manual checks. The participant uploads.
 

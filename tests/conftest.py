@@ -33,6 +33,9 @@ SCRIPTS = {
     "history": SKILLS / "hackerrank-orchestrate-test-fix/scripts/history.py",
     "interview_drill": SKILLS / "hackerrank-orchestrate-interview/scripts/interview_drill.py",
     "package_submission": SKILLS / "hackerrank-orchestrate-package/scripts/package_submission.py",
+    "package_transcript": SKILLS / "hackerrank-orchestrate-package/scripts/package_transcript.py",
+    "check_evaluation": SKILLS / "hackerrank-orchestrate-test-fix/scripts/check_evaluation.py",
+    "profile_sqlite": SKILLS / "hackerrank-orchestrate-kickoff/scripts/profile_sqlite.py",
 }
 
 
